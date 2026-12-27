@@ -1,0 +1,4 @@
+name = "customcable-orders"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+# Секрети додаються командою: npx wrangler secret put TG_TOKEN (так само TG_CHAT, NP_KEY, MONO_TOKEN)

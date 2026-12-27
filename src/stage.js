@@ -11,6 +11,7 @@ const line = (f) => Array.from({ length: 12 }, (_, i) => f(i / 11));
 const HERO = [[-1.6, .5, 2.6], [-.5, .1, 1.5], [.9, -.7, .9], [2.7, -1.9, .5], [4.8, -2.4, .3], [6.6, -1.5, .3], [7.2, .4, .5], [6.2, 2, .8], [6.4, 3.8, .6], [8.6, 5, .3], [12, 5.2, 0], [16, 5, 0]];
 const PLUG = [[-1.6, 1.2, 1.9], [-.5, .75, 1.15], [.8, .15, .7], [2.4, -.5, .5], [4.2, -.8, .3], [6.2, -.6, .2], [8.4, 0, 0], [10.8, .6, 0], [13.4, .9, 0], [16, .8, 0], [19, .5, 0], [22, .2, 0]];
 const RING = line(t => { const a = 2.5 - t * 7.4; const r = 3.3 + t * .25; return [Math.cos(a) * r, Math.sin(a) * r, .9 - t * 1.5]; });
+const HORSE = [[-3.4, 3.4, 1.7], [-2.85, 2.4, 1.3], [-2.7, 1, .9], [-2.95, -.8, .6], [-2.4, -2.4, .4], [-.9, -3.4, .3], [.9, -3.4, .3], [2.4, -2.4, .4], [2.95, -.8, .6], [2.7, 1, .9], [2.85, 2.4, 1.3], [3.4, 3.4, 1.7]];
 const SHORT = line(t => { const a = 2.7 - t * 4.1; return [Math.cos(a) * 1.9, Math.sin(a) * 1.7, .5 - t * .5]; });
 const LONG = line(t => { const n = t * 11; return [(n % 2 ? 1 : -1) * 8.7 * (n === 0 || n === 11 ? .82 : 1), 6.6 - 13.2 * t, Math.sin(n) * .2]; });
 
@@ -46,7 +47,7 @@ export const FRAMES = [
     const g = Math.min(1, a / .92), mix = (p, q) => p.map((v, i) => v + (q[i] - v) * g);
     return { s: 'length', a, pc: { 0: 'white', .2: 'yellow', .42: 'red', .64: 'lime' }[a] ?? 'orange', cp: SHORT.map((p, j) => mix(p, LONG[j])), tall: SHORT.map((p, j) => mix(p, [-LONG[j][1], LONG[j][0] * .92, LONG[j][2]])), cam: mix([0, -1, 18], [0, -5, 35]), tg: [0, 0, 0], sh: mix([.38, 0], [.32, 0]), m: { sh: mix([.1, -.16], [0, -.2]), z: 1.8 }, bg, col, multi, pa: 'usbc', pb: 'usba' };
   }),
-  { s: 'build', a: 0, pre: 1, pc: 'user', cp: RING, cam: [0, -3, 28], tg: [0, 0, 0], sh: [-.36, -.02], m: { sh: [.24, .6], z: 2.9 }, bg: GREY, col: 'user', pa: 'user', pb: 'user' },
+  { s: 'build', a: 0, pre: 1, pc: 'user', cp: HORSE, cam: [0, -2, 27], tg: [0, 1.3, .6], sh: [-.42, -.02], m: { sh: [.2, .6], z: 3.15 }, bg: GREY, col: 'user', pa: 'user', pb: 'user' },
 ];
 // кольори рядів у фіналі сцени з довжиною
 const ROWS = [['white', 'red'], ['black', 'yellow'], ['white', 'blue'], ['orange', 'black'], ['cyan', 'white'], ['violet', 'pink'], ['lime', 'black'], ['red', 'yellow'], ['white', 'black'], ['blue', 'cyan'], ['pink', 'white']];
@@ -144,11 +145,11 @@ export class Stage {
       const e = this.ends[i], n = f => f[k] === 'user' ? e.cur : f[k];
       return B[k] === 'user' && t > .97 ? [e.prev, e.cur, e.t] : [n(A), n(B), t];
     });
-    const grow = (f, j, c) => this.tall && f.tall ? f.tall[j][c] : f.s === 'build' ? f.cp[j][c] * (c < 2 ? .82 + .22 * this.uLen / 3 : 1) : f.cp[j][c];
+    const grow = (f, j, c) => this.tall && f.tall ? f.tall[j][c] : f.s === 'build' ? f.cp[j][c] * (c < 2 ? .8 + .25 * this.uLen / 3 : 1) : f.cp[j][c];
     for (let j = 0; j < 12; j++) for (let c = 0; c < 3; c++) S.cp[j][c] = lerp(grow(A, j, c), grow(B, j, c), t);
     for (let c = 0; c < 3; c++) { S.cam[c] = lerp(A.cam[c], B.cam[c], t); S.tg[c] = lerp(A.tg[c], B.tg[c], t); }
     const sh = f => this.tall ? f.m.sh : f.sh, z = f => this.tall ? f.m.z : Math.max(1, 1.7 * this.h / this.w);
-    S.sh[0] = lerp(sh(A)[0], sh(B)[0], t); S.sh[1] = lerp(sh(A)[1], sh(B)[1], t); S.z = lerp(z(A), z(B), t);
+    S.sh[0] = lerp(sh(A)[0], sh(B)[0], t); S.sh[1] = lerp(sh(A)[1], sh(B)[1], t); S.z = lerp(z(A), z(B) * (B.s === 'build' ? (this.tall ? .3 + .7 * this.uZoom : this.uZoom) : 1), t);
     const col = (f, k, o) => f.col === 'user' ? o.copy(this.uCol[k]) : o.set(f.col[k]);
     // колір набігає на жили по черзі
     for (let k = 0; k < 4; k++) S.col[k].copy(col(A, k, _a)).lerp(col(B, k, _b), ease(Math.min(1, Math.max(0, t * 1.6 - k * .2))));
@@ -177,8 +178,11 @@ export class Stage {
     const f = this.first ? 1 : 1 - Math.exp(-dt * 8);
     this.uShell.lerp(_a.set(this.user.shell), f);
     this.uCol.forEach((c, i) => c.lerp(_a.set(this.user.col[i]), f));
-    this.ends.forEach((e, i) => { const w = this.user[i ? 'b' : 'a']; if (e.t >= 1 && w !== e.cur) { e.prev = e.cur; e.cur = w; e.t = 0; } e.t = this.first || this.still ? 1 : Math.min(1, e.t + dt * 1.5); if (this.first) e.cur = e.prev = w; });
+    this.ends.forEach((e, i) => { const w = this.user[i ? 'b' : 'a']; if (e.t >= 1 && w !== e.cur) { e.prev = e.cur; e.cur = w; e.t = 0; } e.t = this.first || this.still ? 1 : Math.min(1, e.t + dt * 2.4); if (this.first) e.cur = e.prev = w; });
     this.uLen = lerp(this.uLen, this.user.len, f);
+    // дрібні роз'єми показуємо ближче
+    const near = { usbc: .74, usba: .77, lightning: .74, hdmi: .8, mini: .84 };
+    this.uZoom = lerp(this.uZoom ?? 1, Math.max(near[this.user.a] ?? 1, near[this.user.b] ?? 1), f);
     this.first = false;
     const S = this.sample(this.pos), C = this.cable, U = C.u;
 

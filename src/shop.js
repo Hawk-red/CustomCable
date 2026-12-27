@@ -8,6 +8,39 @@ const uah = n => n.toLocaleString('uk-UA').replace(/\s/g, '\u00a0') + '\u00a0₴
 const api = $('meta[name=order-api]').content.trim().replace(/\/$/, '');
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
+// Барабан: тягнеться пальцем, мишкою, коліщатком або стрілками, вибір — те, що посередині
+function wheel(box, onPick) {
+  const H = 40;
+  let ids = [], cur = '', key = '', drag = null, quiet = 0;
+  const at = () => Math.max(0, Math.min(ids.length - 1, Math.round(box.scrollTop / H)));
+  const go = (i, smooth) => box.scrollTo({ top: Math.max(0, Math.min(ids.length - 1, i)) * H, behavior: smooth ? 'smooth' : 'instant' });
+  const mark = () => { [...box.children].forEach((o, i) => {
+    const d = Math.max(-2, Math.min(2, i - box.scrollTop / H));
+    o.style.transform = `perspective(320px) rotateX(${-d * 38}deg) scale(${1 - Math.abs(d) * .08})`; o.style.opacity = 1 - Math.abs(d) * .55;
+    o.setAttribute('aria-selected', ids[i] === cur);
+  }); };
+  box.addEventListener('scroll', () => {
+    mark();
+    if (performance.now() < quiet) return;
+    const v = ids[at()]; if (v && v !== cur) { cur = v; mark(); onPick(v); }
+  }, { passive: true });
+  box.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) { drag = { y: e.clientY, top: box.scrollTop, moved: false }; box.setPointerCapture(e.pointerId); } });
+  box.addEventListener('pointermove', e => { if (!drag) return; const d = e.clientY - drag.y; if (Math.abs(d) > 4 && !drag.moved) { drag.moved = true; box.classList.add('drag'); } if (drag.moved) box.scrollTop = drag.top - d; });
+  const up = e => {
+    if (!drag) return; const m = drag.moved; drag = null;
+    if (m) { const i = at(); go(i, true); setTimeout(() => box.classList.remove('drag'), 320); return; }
+    go(at() + Math.round((e.clientY - box.getBoundingClientRect().top - box.clientHeight / 2) / H), true);
+  };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', () => { drag = null; box.classList.remove('drag'); });
+  box.addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowUp: -1, Home: -99, End: 99 }[e.key]; if (d) { e.preventDefault(); go(at() + d, false); } });
+  return (list, v, name) => {
+    const k = list.map(name).join();
+    if (k !== key) { key = k; ids = list; quiet = performance.now() + 120; box.replaceChildren(...list.map(i => { const o = document.createElement('div'); o.role = 'option'; o.textContent = name(i); return o; })); cur = ''; }
+    if (v !== cur) { cur = v; quiet = performance.now() + 120; go(ids.indexOf(v), false); }
+    mark();
+  };
+}
+
 export function initShop(onChange) {
   let T = STR.uk, L = 'uk', active = 0;
   const okItem = i => i && okPair(i.a, i.b) && i.len >= LEN.min && i.len <= LEN.max && Array.isArray(i.colors) && i.colors.length === 4 && i.colors.every(c => WIRE[c]) && i.qty > 0;
@@ -21,14 +54,15 @@ export function initShop(onChange) {
 
   /* --- конструктор --- */
   const strands = $('#strands'), palette = $('#palette');
-  for (let i = 0; i < 5; i++) strands.append(el('button', { type: 'button', onclick: () => { active = i; draw(); } }));
-  COLORS.forEach(c => palette.append(el('button', { type: 'button', onclick: () => { if (active === 4) cfg.shell = c; else cfg.colors[active] = c; active = (active + 1) % 5; draw(); } })));
+  for (let i = 0; i < 4; i++) strands.append(el('button', { type: 'button', onclick: () => { active = i; draw(); } }));
+  COLORS.forEach(c => palette.append(el('button', { type: 'button', onclick: () => { cfg.colors[active] = c; active = (active + 1) % 4; draw(); } })));
+  const shells = $('#shells');
+  COLORS.forEach(c => shells.append(el('button', { type: 'button', onclick: () => { cfg.shell = c; draw(); } })));
   $('#dice').onclick = () => {
     const pick = [...COLORS].sort(() => Math.random() - .5), n = 2 + Math.floor(Math.random() * 3);
     cfg.colors = [pick[0], pick[n > 2 ? 2 : 0], pick[1], pick[n > 3 ? 3 : 1]]; cfg.shell = Math.random() < .5 ? pick[1] : pick[4]; draw();
   };
-  $('#endA').onchange = e => { cfg.a = e.target.value; if (!okPair(cfg.a, cfg.b)) cfg.b = cfg.a === 'xlrm' ? 'xlrf' : cfg.a === 'xlrf' ? 'xlrm' : pairs(cfg.a)[0]; draw(); };
-  $('#endB').onchange = e => { cfg.b = e.target.value; draw(); };
+  const ends = [wheel($('#endA'), v => { cfg.a = v; if (!okPair(cfg.a, cfg.b)) cfg.b = v === 'xlrm' ? 'xlrf' : v === 'xlrf' ? 'xlrm' : pairs(v)[0]; draw(); }), wheel($('#endB'), v => { cfg.b = v; draw(); })];
   $('#len').oninput = e => { cfg.len = +(+e.target.value).toFixed(1); draw(); };
   const cart = $('#cart'), show = () => { if (!cart.open) cart.showModal(); };
   document.querySelectorAll('[data-cart]').forEach(b => { b.onclick = show; });
@@ -48,16 +82,19 @@ export function initShop(onChange) {
   };
 
   function draw() {
-    const fill = (s, ids, v) => { s.replaceChildren(...ids.map(k => el('option', { value: k, textContent: pn(k) }))); s.value = v; };
-    fill($('#endA'), Object.keys(PLUGS), cfg.a); fill($('#endB'), pairs(cfg.a), cfg.b);
+    ends[0](Object.keys(PLUGS), cfg.a, pn); ends[1](pairs(cfg.a), cfg.b, pn);
     [...strands.children].forEach((b, i) => {
-      const c = i === 4 ? cfg.shell : cfg.colors[i];
-      b.style.setProperty('--c', i === 4 ? SHELL[c] : WIRE[c]); b.setAttribute('aria-pressed', i === active);
-      b.setAttribute('aria-label', `${i === 4 ? T.shell : T.strand + ' ' + (i + 1)}: ${T.c[c]}`);
+      const c = cfg.colors[i];
+      b.style.setProperty('--c', WIRE[c]); b.setAttribute('aria-pressed', i === active);
+      b.setAttribute('aria-label', `${T.strand} ${i + 1}: ${T.c[c]}`);
     });
     [...palette.children].forEach((b, i) => {
-      const c = COLORS[i]; b.style.setProperty('--c', WIRE[c]); b.setAttribute('aria-pressed', (active === 4 ? cfg.shell : cfg.colors[active]) === c);
+      const c = COLORS[i]; b.style.setProperty('--c', WIRE[c]); b.setAttribute('aria-pressed', cfg.colors[active] === c);
       b.setAttribute('aria-label', T.c[c]); b.title = T.c[c];
+    });
+    [...shells.children].forEach((b, i) => {
+      const c = COLORS[i]; b.style.setProperty('--c', SHELL[c]); b.setAttribute('aria-pressed', cfg.shell === c);
+      b.setAttribute('aria-label', `${T.shell}: ${T.c[c]}`); b.title = T.c[c];
     });
     $('#len').value = cfg.len; $('#lenV').textContent = meters(cfg.len);
     $('#cost').textContent = cost(price(cfg));

@@ -73,12 +73,13 @@
   <form id="maker">
     <h2 data-i="build_h">Зберіть свій</h2>
     <div class="ends">
-      <label for="endA"><span data-i="f_a">Звідки</span><select id="endA"></select></label>
-      <label for="endB"><span data-i="f_b">Куди</span><select id="endB"></select></label>
+      <div><span class="cap" id="capA" data-i="f_a">Перший роз’єм</span><div class="wheel" id="endA" role="listbox" tabindex="0" aria-labelledby="capA"></div></div>
+      <div><span class="cap" id="capB" data-i="f_b">Другий роз’єм</span><div class="wheel" id="endB" role="listbox" tabindex="0" aria-labelledby="capB"></div></div>
     </div>
-    <fieldset class="strands"><legend data-i="f_col">Колір жил і роз’єму</legend>
+    <fieldset><legend data-i="f_shell">Колір роз’ємів</legend><div id="shells" class="palette" role="group"></div></fieldset>
+    <fieldset class="strands"><legend data-i="f_col">Колір кожної жили</legend>
       <div id="strands" role="group"></div>
-      <div id="palette" role="group"></div>
+      <div id="palette" class="palette" role="group"></div>
       <button type="button" id="dice" data-i="dice">Навмання</button>
     </fieldset>
     <label class="len"><span data-i="f_len">Довжина</span> <output id="lenV"></output>

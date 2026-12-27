@@ -11,8 +11,8 @@ export function check(o) {
   for (const i of o.items) {
     const len = Math.round(i.len * 10) / 10, qty = Math.trunc(i.qty);
     if (!okPair(i.a, i.b) || !(len >= LEN.min && len <= LEN.max) || !(qty >= 1 && qty <= 99)) return null;
-    if (!Array.isArray(i.colors) || i.colors.length !== 4 || !i.colors.every(c => Object.hasOwn(WIRE, c))) return null;
-    const it = { a: i.a, b: i.b, len, qty, colors: i.colors };
+    if (!Array.isArray(i.colors) || i.colors.length !== 4 || !i.colors.every(c => Object.hasOwn(WIRE, c)) || !Object.hasOwn(WIRE, i.shell)) return null;
+    const it = { a: i.a, b: i.b, len, qty, colors: i.colors, shell: i.shell };
     const p = price(it);
     items.push({ ...it, sum: p === null ? null : p * qty }); // ціну рахуємо тут, браузеру не віримо
   }
@@ -24,7 +24,7 @@ export function check(o) {
   return r;
 }
 export const message = (id, o) => [`Замовлення № ${id}`, '',
-  ...o.items.map(i => `${i.qty} × ${PLUGS[i.a].n} – ${PLUGS[i.b].n}, ${i.len.toFixed(1).replace('.', ',')} м\n   жили: ${i.colors.map(c => NAMES[c]).join(' / ')} (${i.sum === null ? 'назвати ціну' : i.sum + ' ₴'})`),
+  ...o.items.map(i => `${i.qty} × ${PLUGS[i.a].n} – ${PLUGS[i.b].n}, ${i.len.toFixed(1).replace('.', ',')} м\n   жили: ${i.colors.map(c => NAMES[c]).join(' / ')}, роз'єм: ${NAMES[i.shell]} (${i.sum === null ? 'назвати ціну' : i.sum + ' ₴'})`),
   '', o.total ? `Разом: ${o.total} ₴${o.ask ? ' + позиції без ціни' : ''}` : 'Ціна: назвати клієнту', `Оплата: ${o.pay === 'online' ? 'карткою на сайті, чекаємо підтвердження' : 'при отриманні'}`, '',
   o.name, o.phone, `${o.city}, ${o.branch}`, ...(o.note ? [`Коментар: ${o.note}`] : [])].join('\n');
 

@@ -60,8 +60,9 @@ legend,label>span:first-child{color:var(--dim);font-size:16px}legend{margin-bott
 select{width:100%;min-height:54px;padding:0 40px 0 16px;border:1px solid var(--line);border-radius:4px;-webkit-appearance:none;appearance:none;font-size:17px;font-weight:500;background:#0c0d0f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23eceef0' stroke-width='1.6'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 16px center}
 select:hover{border-color:#6b7077}option{background:#0c0d0f}
 #maker .strands{position:relative}#dice{position:absolute;right:0;top:-44px}
-#strands{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#strands{display:grid;grid-template-columns:repeat(4,1fr) 1.15fr;gap:8px}
 #strands button{height:46px;border-radius:23px;border:0;background:linear-gradient(#ffffff5e,#fff0 38%,#0000 60%,#0006),var(--c)}
+#strands button:last-child{border-radius:4px;margin-left:8px;background:linear-gradient(100deg,#0005,#ffffff80 42%,#fff0 58%,#0005),var(--c)}
 #strands button[aria-pressed=true]{outline:2px solid #fff;outline-offset:3px}
 #palette{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;margin-top:18px}
 #palette button{height:44px;border-radius:4px;border:1px solid #fff3;background:var(--c)}

@@ -1,9 +1,9 @@
 // Режисура: кожен кадр — стан кабелю, камери, світла і фону. Між кадрами веде прокрутка.
 import * as THREE from 'three';
 import { Cable } from './cable.js';
-import { BUILD, copper, inlay } from './plugs.js';
+import { BUILD, copper, inlay, paint } from './plugs.js';
 import { mixer, keyboard } from './gear.js';
-import { WIRE } from './catalog.js';
+import { WIRE, SHELL } from './catalog.js';
 
 const W = WIRE;
 const line = (f) => Array.from({ length: 12 }, (_, i) => f(i / 11));
@@ -23,25 +23,30 @@ const SHOW = { cam: [-2.4, 1.6, 12.5], tg: [-2.2, 1.5, .5], sh: [.24, -.12], m: 
 
 // s — розділ, a — частка прокрутки; pa/pb — роз'єми на кінцях; m — поправки для вертикального екрана
 export const FRAMES = [
-  { s: 'hero', a: 0, cp: HERO, cam: [-7, -1, 17], tg: [.4, .4, .5], sh: [.34, -.1], m: { sh: [.1, -.16], z: 1.75 }, bg: DARK, pool: .2, col: two('black', 'lime'), pa: 'type2', pb: 'usba' },
-  { s: 'hero', a: 1, cp: HERO, cam: [0, -2, 16.5], tg: [.4, .4, .5], sh: [.56, -.14], m: { sh: [.14, -.16], z: 1.75 }, bg: DARK, pool: .2, col: two('black', 'lime'), pa: 'type2', pb: 'usba' },
+  { s: 'hero', a: 0, pc: 'black', cp: HERO, cam: [-7, -1, 17], tg: [.4, .4, .5], sh: [.34, -.1], m: { sh: [.1, -.16], z: 1.75 }, bg: DARK, pool: .2, col: two('black', 'lime'), pa: 'type2', pb: 'usba' },
+  { s: 'hero', a: 1, pc: 'white', cp: HERO, cam: [0, -2, 16.5], tg: [.4, .4, .5], sh: [.56, -.14], m: { sh: [.14, -.16], z: 1.75 }, bg: DARK, pool: .2, col: two('black', 'lime'), pa: 'type2', pb: 'usba' },
   ...['xlrm', 'jack', 'rca', 'hdmi', 'usbc', 'lightning'].flatMap((pa, i, A) => {
-    const n = A.length, c = [two('white', 'black'), two('red', 'black'), two('white', 'red'), two('violet', 'black'), two('steel', 'orange'), two('white', 'blue')][i];
-    const f = a => ({ ...SHOW, s: 'plugs', a, pa, col: c, cam: [-3.4 + a * 2.4, 2.6 - a * 2, [14.5, 14, 13, 12.5, 11.5, 11.5][i]], sh: [[.3, .44, .3, .24, .2, .2][i], -.16], m: { sh: [[.14, .5, .16, .06, 0, 0][i], -.05], z: [1.9, 2, 1.85, 1.8, 1.7, 1.7][i] } });
-    return [f(i / n + (i ? .04 : 0)), f((i + 1) / n - (i < n - 1 ? .04 : 0))];
+    const n = A.length;
+    // [жили, роз'єм] на початку і в кінці показу кожного штекера
+    const look = [
+      [[two('white', 'black'), 'black'], [two('white', 'red'), 'red']], [[two('red', 'black'), 'yellow'], [two('white', 'black'), 'white']],
+      [[two('white', 'red'), 'red'], [two('black', 'cyan'), 'cyan']], [[two('violet', 'black'), 'violet'], [two('white', 'orange'), 'orange']],
+      [[two('steel', 'orange'), 'black'], [two('black', 'lime'), 'lime']], [[two('white', 'blue'), 'blue'], [two('white', 'pink'), 'pink']]][i];
+    const f = (a, k) => ({ ...SHOW, s: 'plugs', a, pa, col: look[k][0], pc: look[k][1], cam: [-3.4 + a * 2.4, 2.6 - a * 2, [14.5, 14, 13, 12.5, 11.5, 11.5][i]], sh: [[.3, .44, .3, .24, .2, .2][i], -.16], m: { sh: [[.14, .5, .16, .06, 0, 0][i], -.05], z: [1.9, 2, 1.85, 1.8, 1.7, 1.7][i] } });
+    return [f(i / n + (i ? .04 : 0), 0), f((i + 1) / n - (i < n - 1 ? .04 : 0), 1)];
   }),
-  { s: 'desk', a: 0, cp: COIL, cam: [-5.5, -25, 14], tg: [0, 5, 0], sh: [.04, -.24], m: { sh: [0, -.16], z: 1.6 }, bg: DARK, pool: .1, desk: 1, col: two('white', 'red'), pa: 'rca', pb: 'jack' },
-  { s: 'desk', a: 1, cp: COIL, cam: [8, -19, 13], tg: [1, 1.4, 0], sh: [.04, -.2], m: { sh: [0, -.16], z: 1.5 }, bg: DARK, pool: .1, desk: 1, col: two('white', 'red'), pa: 'rca', pb: 'jack' },
-  { s: 'keys', a: 0, cp: PLUGKEY, cam: [-9, -15, 19], tg: [0, 6.6, 0], sh: [.08, -.24], m: { sh: [0, -.2], z: 1.6 }, bg: '#0e1116', pool: .14, keys: 1, col: two('white', 'cyan'), pa: 'usbc', pb: 'usba' },
-  { s: 'keys', a: .85, cp: PLUGKEY, cam: [2.6, 1.6, 8.4], tg: [-1.4, 8.4, -1], sh: [.3, -.2], m: { sh: [.34, -.16], z: 1.75 }, bg: '#0e1116', pool: .14, keys: 1, col: two('white', 'cyan'), pa: 'usbc', pb: 'usba' },
-  { s: 'keys', a: 1, cp: PLUGKEY, cam: [3, 1.9, 8.2], tg: [-1.4, 8.4, -1], sh: [.3, -.2], m: { sh: [.34, -.16], z: 1.75 }, bg: '#0e1116', pool: .14, keys: 1, col: two('white', 'cyan'), pa: 'usbc', pb: 'usba' },
+  { s: 'desk', a: 0, pc: 'red', cp: COIL, cam: [-5.5, -25, 14], tg: [0, 5, 0], sh: [.04, -.24], m: { sh: [0, -.16], z: 1.6 }, bg: DARK, pool: .1, desk: 1, col: two('white', 'red'), pa: 'rca', pb: 'jack' },
+  { s: 'desk', a: 1, pc: 'yellow', cp: COIL, cam: [8, -19, 13], tg: [1, 1.4, 0], sh: [.04, -.2], m: { sh: [0, -.16], z: 1.5 }, bg: DARK, pool: .1, desk: 1, col: two('black', 'yellow'), pa: 'rca', pb: 'jack' },
+  { s: 'keys', a: 0, pc: 'white', cp: PLUGKEY, cam: [-9, -15, 19], tg: [0, 6.6, 0], sh: [.08, -.24], m: { sh: [0, -.2], z: 1.6 }, bg: '#0e1116', pool: .14, keys: 1, col: two('white', 'cyan'), pa: 'usbc', pb: 'usba' },
+  { s: 'keys', a: .85, pc: 'cyan', cp: PLUGKEY, cam: [2.6, 1.6, 8.4], tg: [-1.4, 8.4, -1], sh: [.3, -.2], m: { sh: [.34, -.16], z: 1.75 }, bg: '#0e1116', pool: .14, keys: 1, col: two('white', 'cyan'), pa: 'usbc', pb: 'usba' },
+  { s: 'keys', a: 1, pc: 'cyan', cp: PLUGKEY, cam: [3, 1.9, 8.2], tg: [-1.4, 8.4, -1], sh: [.3, -.2], m: { sh: [.34, -.16], z: 1.75 }, bg: '#0e1116', pool: .14, keys: 1, col: two('white', 'cyan'), pa: 'usbc', pb: 'usba' },
   ...[['#8f1019', 'white', 'black', -5], ['#0b2fb3', 'white', 'yellow', -3], ['#b83a05', 'black', 'white', -1], ['#0a5a45', 'lime', 'black', 1], ['#43189c', 'cyan', 'pink', 3]].map(([bg, x, y, cy], i) =>
-    ({ s: 'colors', a: i / 4, cp: RING, cam: [i * 1.3, cy, 20], tg: [0, 0, 0], sh: [.4, -.04], m: { sh: [.03, -.18], z: 2.1 }, bg, pool: .16, col: i < 3 ? two(x, y) : i === 3 ? [W.lime, W.white, W.black, W.black] : [W.cyan, W.pink, W.white, W.yellow], pa: 'usbc', pb: 'usba' })),
+    ({ s: 'colors', a: i / 4, pc: ['black', 'yellow', 'white', 'lime', 'pink'][i], cp: RING, cam: [i * 1.3, cy, 20], tg: [0, 0, 0], sh: [.4, -.04], m: { sh: [.03, -.18], z: 2.1 }, bg, pool: .16, col: i < 3 ? two(x, y) : i === 3 ? [W.lime, W.white, W.black, W.black] : [W.cyan, W.pink, W.white, W.yellow], pa: 'usbc', pb: 'usba' })),
   ...[[0, '#1b1d20', two('white', 'black'), 0], [.2, '#8f1019', two('white', 'yellow'), 0], [.42, '#0b2fb3', two('white', 'red'), .3], [.64, '#0a5a45', two('white', 'black'), .62], [.92, DARK, two('white', 'black'), 1.02], [1, DARK, two('white', 'black'), 1.02]].map(([a, bg, col, multi]) => {
     const g = Math.min(1, a / .92), mix = (p, q) => p.map((v, i) => v + (q[i] - v) * g);
-    return { s: 'length', a, cp: SHORT.map((p, j) => mix(p, LONG[j])), tall: SHORT.map((p, j) => mix(p, [-LONG[j][1], LONG[j][0] * .92, LONG[j][2]])), cam: mix([0, -1, 18], [0, -5, 35]), tg: [0, 0, 0], sh: mix([.38, 0], [.32, 0]), m: { sh: mix([.1, -.16], [0, -.2]), z: 1.8 }, bg, col, multi, pa: 'usbc', pb: 'usba' };
+    return { s: 'length', a, pc: { 0: 'white', .2: 'yellow', .42: 'red', .64: 'lime' }[a] ?? 'orange', cp: SHORT.map((p, j) => mix(p, LONG[j])), tall: SHORT.map((p, j) => mix(p, [-LONG[j][1], LONG[j][0] * .92, LONG[j][2]])), cam: mix([0, -1, 18], [0, -5, 35]), tg: [0, 0, 0], sh: mix([.38, 0], [.32, 0]), m: { sh: mix([.1, -.16], [0, -.2]), z: 1.8 }, bg, col, multi, pa: 'usbc', pb: 'usba' };
   }),
-  { s: 'build', a: 0, pre: 1, cp: RING, cam: [0, -3, 28], tg: [0, 0, 0], sh: [-.36, -.02], m: { sh: [.24, .6], z: 2.9 }, bg: GREY, col: 'user', pa: 'user', pb: 'user' },
+  { s: 'build', a: 0, pre: 1, pc: 'user', cp: RING, cam: [0, -3, 28], tg: [0, 0, 0], sh: [-.36, -.02], m: { sh: [.24, .6], z: 2.9 }, bg: GREY, col: 'user', pa: 'user', pb: 'user' },
 ];
 // кольори рядів у фіналі сцени з довжиною
 const ROWS = [['white', 'red'], ['black', 'yellow'], ['white', 'blue'], ['orange', 'black'], ['cyan', 'white'], ['violet', 'pink'], ['lime', 'black'], ['red', 'yellow'], ['white', 'black'], ['blue', 'cyan'], ['pink', 'white']];
@@ -81,12 +86,13 @@ export class Stage {
     sc.add(...this.bare, this.desk, this.keys);
     this.cable.setRows(ROWS.map(p => p.map(c => W[c])));
 
-    this.user = { col: two('white', 'blue'), a: 'xlrm', b: 'xlrf', len: 1 };
+    this.user = { col: two('white', 'blue'), a: 'xlrm', b: 'xlrf', len: 1, shell: SHELL.black };
+    this.uShell = new THREE.Color(SHELL.black);
     this.ends = [0, 1].map(i => ({ cur: this.user[i ? 'b' : 'a'], prev: this.user[i ? 'b' : 'a'], t: 1 }));
     this.uCol = this.user.col.map(c => new THREE.Color(c)); this.uLen = 1;
     this.ptr = [0, 0]; this.pp = [0, 0];
     this.pos = 0; this.first = true;
-    this.S = { cp: Array.from({ length: 12 }, () => [0, 0, 0]), cam: [0, 0, 0], tg: [0, 0, 0], sh: [0, 0], col: [0, 1, 2, 3].map(() => new THREE.Color()), bg: new THREE.Color() };
+    this.S = { cp: Array.from({ length: 12 }, () => [0, 0, 0]), cam: [0, 0, 0], tg: [0, 0, 0], sh: [0, 0], col: [0, 1, 2, 3].map(() => new THREE.Color()), bg: new THREE.Color(), pc: new THREE.Color() };
     this.resize();
   }
 
@@ -149,6 +155,8 @@ export class Stage {
     _a.set(A.bg); _b.set(B.bg);
     const bt = cut ? ease(Math.min(1, Math.max(0, (raw - .3) / .4))) : t;
     S.bg.copy(_a).lerp(_b, bt);
+    const pc = (f, o) => f.pc === 'user' ? o.copy(this.uShell) : o.set(SHELL[f.pc]);
+    S.pc.copy(pc(A, _a)).lerp(pc(B, _b), ease(Math.min(1, Math.max(0, t * 1.5 - .3))));
     S.from = A; S.to = B; S.t = t;
     return S;
   }
@@ -167,6 +175,7 @@ export class Stage {
     this.pos = lerp(this.pos, y, k);
     if (Math.abs(this.pos - y) < .3) this.pos = y;
     const f = this.first ? 1 : 1 - Math.exp(-dt * 8);
+    this.uShell.lerp(_a.set(this.user.shell), f);
     this.uCol.forEach((c, i) => c.lerp(_a.set(this.user.col[i]), f));
     this.ends.forEach((e, i) => { const w = this.user[i ? 'b' : 'a']; if (e.t >= 1 && w !== e.cur) { e.prev = e.cur; e.cur = w; e.t = 0; } e.t = this.first || this.still ? 1 : Math.min(1, e.t + dt * 1.5); if (this.first) e.cur = e.prev = w; });
     this.uLen = lerp(this.uLen, this.user.len, f);
@@ -183,7 +192,7 @@ export class Stage {
     U.uFront.value = S.front; U.uSwing.value = S.swing * Math.min(1, (1.05 - S.front) * 5); U.uGap.value = S.gap;
     U.uTime.value = this.still ? 0 : time; U.uMulti.value = S.multi;
     C.colors.forEach((c, i) => c.copy(S.col[i]));
-    inlay.color.copy(S.col[2]);
+    inlay.color.copy(S.col[2]); paint(S.pc);
     const jogs = this.desk.children[0]?.jogs; if (jogs && !this.still && S.desk > .01) jogs.forEach((j, i) => { j.children[1].rotation.z = -time * (i ? .9 : 1.3); });
 
     // роз'єми: старий від'їжджає вздовж осі, новий приходить на його місце

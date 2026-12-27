@@ -1,5 +1,6 @@
 import { Stage, FRAMES } from './stage.js';
 import { initShop } from './shop.js';
+import { SHELL } from './catalog.js';
 import { RU } from './i18n.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -28,7 +29,7 @@ try { stage = new Stage($('#stage'), { still }); } catch (e) { root.classList.ad
 
 const shop = initShop(cfg => {
   if (!stage) return;
-  stage.user.col = cfg.hex; stage.user.a = cfg.a; stage.user.b = cfg.b; stage.user.len = cfg.len;
+  stage.user.col = cfg.hex; stage.user.a = cfg.a; stage.user.b = cfg.b; stage.user.shell = SHELL[cfg.shell]; stage.user.len = cfg.len;
 });
 $('#lang').onclick = () => setLang(lang === 'uk' ? 'ru' : 'uk');
 try { if (localStorage.getItem('cc-lang') === 'ru') setLang('ru'); } catch {}

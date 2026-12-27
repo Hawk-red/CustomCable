@@ -9,6 +9,7 @@ const black = M('MeshPhysicalMaterial', { color: 0x1b1c1f, metalness: .85, rough
 const gold = M('MeshStandardMaterial', { color: 0xf0bf55, metalness: 1, roughness: .2 });
 const rubber = M('MeshStandardMaterial', { color: 0x0f1011, roughness: .62 });
 const plastic = M('MeshStandardMaterial', { color: 0x131417, roughness: .48 });
+const evGloss = M('MeshPhysicalMaterial', { color: 0x0c0d0f, roughness: .16, metalness: .1, clearcoat: 1, clearcoatRoughness: .1 });
 const hole = M('MeshBasicMaterial', { color: 0x030304 });
 const chrome = M('MeshPhysicalMaterial', { color: 0x3a3d43, metalness: 1, roughness: .13, clearcoat: 1, clearcoatRoughness: .04 });
 export const inlay = M('MeshPhysicalMaterial', { color: 0xffffff, roughness: .3, clearcoat: 1 }); // кільце в колір кабелю
@@ -153,7 +154,7 @@ function loft(A, B, z0, z1, mat, f = t => t, n = 48) { // плавний пер�
 function type2() {
   const N = 96, ring = (R, cut) => Array.from({ length: N }, (_, i) => { const a = i / N * Math.PI * 2 - Math.PI / 2, v = new THREE.Vector2(Math.cos(a) * R, Math.sin(a) * R); const c = R * cut; if (v.y > c) v.y = c + (v.y - c) * .12; return v; });
   const S = (R, c, k = THREE.Shape) => new k(ring(R, c)), head = S(2.95, .72), wall = S(2.95, .72); wall.holes.push(S(2.68, .72, THREE.Path));
-  const small = ring(.46, 2), mid = ring(1.15, 2), gloss = phys2(0x0c0d0f, .16), matte = phys2(0x17181b, .5);
+  const small = ring(.46, 2), mid = ring(1.15, 2), gloss = evGloss, matte = phys2(0x17181b, .5);
   const sm = t => t * t * (3 - 2 * t);
   const pins = [[-.62, 1.32, .3], [.62, 1.32, .3], [-1.62, .12, .5], [0, .12, .5], [1.62, .12, .5], [-.86, -1.42, .5], [.86, -1.42, .5]];
   const g = group(loft(small, mid, -.3, 2.4, matte, t => sm(t) * .75 + .25 * t), loft(mid, ring(2.95, .72), 2.4, 6.6, gloss, sm), turn([[.3, -.32], [.5, -.32], [.5, -.12]], nickel, .02),
@@ -164,6 +165,8 @@ function type2() {
   g.children.forEach(c => { if (c.material === light) c.castShadow = false; });
   const o = new THREE.Group(); g.scale.setScalar(.42); o.add(g); return o;
 }
+// Фарбування корпусів: одне місце для всіх роз'ємів
+export function paint(c) { for (const m of [chrome, black, knurl, evGloss]) m.color.copy(c); }
 const phys2 = (color, roughness) => M('MeshPhysicalMaterial', { color, roughness, metalness: .1, clearcoat: 1, clearcoatRoughness: roughness * .6 });
 
 export const BUILD = { type2, xlrm, xlrf, jack, mini, rca, usba: usbA, usbc: usbC, lightning, hdmi };

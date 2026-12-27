@@ -29,7 +29,7 @@ try { stage = new Stage($('#stage'), { still }); } catch (e) { root.classList.ad
 
 const shop = initShop(cfg => {
   if (!stage) return;
-  stage.user.col = cfg.hex; stage.user.a = cfg.a; stage.user.b = cfg.b; stage.user.shell = SHELL[cfg.shell]; stage.user.len = cfg.len;
+  stage.user.col = cfg.hex; stage.user.a = cfg.a; stage.user.b = cfg.b; stage.user.shell = SHELL[cfg.shell]; stage.user.len = cfg.len; stage.user.dir = cfg.dirs;
 });
 $('#lang').onclick = () => setLang(lang === 'uk' ? 'ru' : 'uk');
 try { if (localStorage.getItem('cc-lang') === 'ru') setLang('ru'); } catch {}
@@ -38,7 +38,7 @@ if (stage) {
   const films = $$('.film').map(el => ({ el, beats: [...el.querySelectorAll('.beat')].map(b => ({ b, r: b.dataset.r.split(',').map(Number) })) }));
   const meters = $('#meters'), theme = $('meta[name=theme-color]');
   const covers = [$('#works'), $('footer')];
-  const top = $('#top');
+  const top = $('#top'), works = $('#works'), shots = $$('.shots figure');
   let last = performance.now(), hud = '';
 
   const measure = () => stage.measure();
@@ -66,6 +66,17 @@ if (stage) {
       if (!cover) setHud('#ffffff', css);
     }
     if (cover) { const c = covers.findIndex(e => e.getBoundingClientRect().top <= 40 && e.getBoundingClientRect().bottom > 40); setHud('#ffffff', '#0c0d0f'); }
+    // фото їдуть по дузі, кожне трохи наближається, коли стає головним
+    const wr = works.getBoundingClientRect();
+    if (wr.top < vh && wr.bottom > 0) {
+      const w = works.querySelector('.shots').clientWidth, size = shots[0].offsetWidth, p = Math.min(1, Math.max(0, -wr.top / Math.max(1, wr.height - vh))) * 2;
+      shots.forEach((f, i) => {
+        const d = i - p, near = d - Math.sign(d) * Math.max(0, Math.min(.18, Math.abs(d))), k = Math.min(1.5, Math.abs(near)), sway = still ? 0 : Math.sin(now / 1700 + i * 2);
+        f.style.transform = `translateX(${near * Math.min(size * .86, w * .5)}px) translateZ(${-k * 260}px) rotateY(${-near * 34 + sway * 1.2}deg)`;
+        f.style.zIndex = 10 - Math.round(k * 4); f.style.opacity = 1 - Math.max(0, k - .55) * .75; f.classList.toggle('on', k < .3);
+        f.querySelector('img').style.transform = `scale(${1.2 - k * .1 + (still ? 0 : Math.sin(now / 2600 + i) * .02)}) translateX(${near * 7 + sway * .5}%)`;
+      });
+    }
     top.classList.toggle('solid', !!cover);
     for (const f of films) {
       const r = f.el.getBoundingClientRect();
@@ -73,11 +84,12 @@ if (stage) {
       const p = -r.top / Math.max(1, r.height - vh);
       f.beats.forEach(({ b, r }) => b.classList.toggle('on', p >= r[0] && p < r[1]));
       if (f.el.id === 'length') {
-        const m = .3 + 2.7 * Math.min(1, Math.max(0, p / .92));
-        meters.textContent = m.toFixed(1).replace('.', ',') + ' м';
+        const m = .1 + 2.9 * Math.pow(Math.min(1, Math.max(0, p / .92)), 1.35);
+        meters.textContent = m.toFixed(p > .95 ? 0 : 1).replace('.', ',') + (p > .95 ? '+' : '') + ' м';
       }
     }
   }
   if (!window.__manual) requestAnimationFrame(tick);
+  if (window.__manual) window.__stage = stage;
   window.__step = (t) => { last = t - 5000; stage.first = true; step(t); };
 }

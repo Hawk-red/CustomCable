@@ -1,5 +1,5 @@
 // Конструктор, кошик і замовлення.
-import { WIRE, SHELL, COLORS, PLUGS, pairs, okPair, LEN, WORKS, price } from './catalog.js';
+import { WIRE, SHELL, COLORS, PLUGS, pairs, okPair, LEN, WORKS, price, USD } from './catalog.js';
 import { STR } from './i18n.js';
 
 const $ = s => document.querySelector(s);
@@ -8,35 +8,45 @@ const uah = n => n.toLocaleString('uk-UA').replace(/\s/g, '\u00a0') + '\u00a0₴
 const api = $('meta[name=order-api]').content.trim().replace(/\/$/, '');
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
-// Барабан: тягнеться пальцем, мишкою, коліщатком або стрілками, вибір — те, що посередині
-function wheel(box, onPick) {
-  const H = 40;
-  let ids = [], cur = '', key = '', drag = null, quiet = 0;
-  const at = () => Math.max(0, Math.min(ids.length - 1, Math.round(box.scrollTop / H)));
-  const go = (i, smooth) => box.scrollTo({ top: Math.max(0, Math.min(ids.length - 1, i)) * H, behavior: smooth ? 'smooth' : 'instant' });
-  const mark = () => { [...box.children].forEach((o, i) => {
-    const d = Math.max(-2, Math.min(2, i - box.scrollTop / H));
-    o.style.transform = `perspective(320px) rotateX(${-d * 38}deg) scale(${1 - Math.abs(d) * .08})`; o.style.opacity = 1 - Math.abs(d) * .55;
-    o.setAttribute('aria-selected', ids[i] === cur);
-  }); };
-  box.addEventListener('scroll', () => {
-    mark();
-    if (performance.now() < quiet) return;
-    const v = ids[at()]; if (v && v !== cur) { cur = v; mark(); onPick(v); }
-  }, { passive: true });
-  box.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) { drag = { y: e.clientY, top: box.scrollTop, moved: false }; box.setPointerCapture(e.pointerId); } });
-  box.addEventListener('pointermove', e => { if (!drag) return; const d = e.clientY - drag.y; if (Math.abs(d) > 4 && !drag.moved) { drag.moved = true; box.classList.add('drag'); } if (drag.moved) box.scrollTop = drag.top - d; });
+// Конвеєр коннекторів: стрічка їде по колу вліво-вправо, вибір — той, що зупинився посередині
+function reel(box, onPick) {
+  const W = 116;
+  let ids = [], n = 0, cur = '', key = '', drag = null, quiet = 0, tm;
+  const at = () => Math.max(0, Math.min(box.children.length - 1, Math.round(box.scrollLeft / W)));
+  const go = (i, smooth) => box.scrollTo({ left: Math.max(0, Math.min(box.children.length - 1, i)) * W, behavior: smooth ? 'smooth' : 'instant' });
+  const hush = () => { quiet = performance.now() + 150; };
+  const mark = () => [...box.children].forEach((o, i) => {
+    const k = Math.min(1.6, Math.abs(i - box.scrollLeft / W));
+    o.style.transform = `scale(${1 - k * .24})`; o.style.opacity = 1 - k * .42; o.setAttribute('aria-selected', i === at());
+  });
+  const settle = () => {
+    if (drag) return;
+    const i = at(), v = ids[i % n];
+    if (box.children.length > n && (i < n || i >= 2 * n)) { hush(); go(n + i % n, false); mark(); }
+    if (v && v !== cur) { let d = i % n - ids.indexOf(cur); if (Math.abs(d) > n / 2) d = -d; cur = v; onPick(v, Math.sign(d) || 1); }
+  };
+  box.addEventListener('scroll', () => { mark(); if (performance.now() < quiet) return; clearTimeout(tm); tm = setTimeout(settle, 130); }, { passive: true });
+  box.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) { drag = { x: e.clientX, left: box.scrollLeft, moved: false }; box.setPointerCapture(e.pointerId); } });
+  box.addEventListener('pointermove', e => { if (!drag) return; const d = e.clientX - drag.x; if (Math.abs(d) > 4 && !drag.moved) { drag.moved = true; box.classList.add('drag'); } if (drag.moved) box.scrollLeft = drag.left - d; });
   const up = e => {
     if (!drag) return; const m = drag.moved; drag = null;
-    if (m) { const i = at(); go(i, true); setTimeout(() => box.classList.remove('drag'), 320); return; }
-    go(at() + Math.round((e.clientY - box.getBoundingClientRect().top - box.clientHeight / 2) / H), true);
+    if (m) { go(at(), true); setTimeout(() => { box.classList.remove('drag'); settle(); }, 380); return; }
+    go(at() + Math.round((e.clientX - box.getBoundingClientRect().left - box.clientWidth / 2) / W), true);
   };
-  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', () => { drag = null; box.classList.remove('drag'); });
-  box.addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowUp: -1, Home: -99, End: 99 }[e.key]; if (d) { e.preventDefault(); go(at() + d, false); } });
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', () => { drag = null; box.classList.remove('drag'); settle(); });
+  box.addEventListener('keydown', e => {
+    const base = box.children.length > n ? n : 0, i = { ArrowRight: at() + 1, ArrowLeft: at() - 1, Home: base, End: base + n - 1 }[e.key];
+    if (i !== undefined) { e.preventDefault(); go(i, false); }
+  });
+  box.parentElement.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => go(at() + +b.dataset.go, true); });
   return (list, v, name) => {
     const k = list.map(name).join();
-    if (k !== key) { key = k; ids = list; quiet = performance.now() + 120; box.replaceChildren(...list.map(i => { const o = document.createElement('div'); o.role = 'option'; o.textContent = name(i); return o; })); cur = ''; }
-    if (v !== cur) { cur = v; quiet = performance.now() + 120; go(ids.indexOf(v), false); }
+    if (k !== key) {
+      key = k; ids = list; n = list.length; hush(); cur = '';
+      const loop = n > 2 ? [...list, ...list, ...list] : list;
+      box.replaceChildren(...loop.map(i => el('div', { role: 'option' }, el('img', { src: `assets/img/plugs/${i}.webp`, alt: '', draggable: false, width: 116, height: 62 }), el('span', { textContent: name(i) }))));
+    }
+    if (v !== cur) { cur = v; hush(); go((box.children.length > n ? n : 0) + ids.indexOf(v), false); }
     mark();
   };
 }
@@ -62,7 +72,8 @@ export function initShop(onChange) {
     const pick = [...COLORS].sort(() => Math.random() - .5), n = 2 + Math.floor(Math.random() * 3);
     cfg.colors = [pick[0], pick[n > 2 ? 2 : 0], pick[1], pick[n > 3 ? 3 : 1]]; cfg.shell = Math.random() < .5 ? pick[1] : pick[4]; draw();
   };
-  const ends = [wheel($('#endA'), v => { cfg.a = v; if (!okPair(cfg.a, cfg.b)) cfg.b = v === 'xlrm' ? 'xlrf' : v === 'xlrf' ? 'xlrm' : pairs(v)[0]; draw(); }), wheel($('#endB'), v => { cfg.b = v; draw(); })];
+  let dirs = [1, 1];
+  const ends = [reel($('#endA'), (v, d) => { dirs = [d, d]; cfg.a = v; if (!okPair(cfg.a, cfg.b)) cfg.b = v === 'xlrm' ? 'xlrf' : v === 'xlrf' ? 'xlrm' : pairs(v)[0]; draw(); }), reel($('#endB'), (v, d) => { dirs[1] = d; cfg.b = v; draw(); })];
   $('#len').oninput = e => { cfg.len = +(+e.target.value).toFixed(1); draw(); };
   const cart = $('#cart'), show = () => { if (!cart.open) cart.showModal(); };
   document.querySelectorAll('[data-cart]').forEach(b => { b.onclick = show; });
@@ -97,14 +108,14 @@ export function initShop(onChange) {
       b.setAttribute('aria-label', `${T.shell}: ${T.c[c]}`); b.title = T.c[c];
     });
     $('#len').value = cfg.len; $('#lenV').textContent = meters(cfg.len);
-    $('#cost').textContent = cost(price(cfg));
-    onChange({ ...cfg, hex: cfg.colors.map(c => WIRE[c]) });
+    $('#cost').textContent = cost(price(cfg)); $('#usd').textContent = `≈ ${Math.round(price(cfg) / USD)} $`;
+    onChange({ ...cfg, dirs, hex: cfg.colors.map(c => WIRE[c]) });
   }
 
   /* --- кошик --- */
   const form = $('#checkout'), done = $('#done');
   const total = () => bag.reduce((s, i) => s + (price(i) ?? 0) * i.qty, 0);
-  const sumText = () => { const t = total(), open = bag.some(i => price(i) === null); return open ? (t ? `${uah(t)} ${T.plus}` : T.ask) : uah(t); };
+  const sumText = () => { const t = total(), open = bag.some(i => price(i) === null); return open ? (t ? `${uah(t)} ${T.plus}` : T.ask) : `${uah(t)} (≈ ${Math.round(t / USD)} $)`; };
   function icon(c) {
     const X = [0, 1, 2, 3, 4].map(i => i * 14 + 2);
     const a = X.map((x, i) => `<path d="M${x} 12L${x + 14} 32" stroke="${WIRE[c[i % 2]]}"/>`), b = X.map((x, i) => `<path d="M${x} 32L${x + 14} 12" stroke="${WIRE[c[2 + i % 2]]}"/>`);

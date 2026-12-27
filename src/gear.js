@@ -30,7 +30,7 @@ const FONT = 'Geo, "Helvetica Neue", Arial, sans-serif';
 /* ---------- DJ-пульт: дві деки і мікшер на чотири канали ---------- */
 export function mixer() {
   const g = new THREE.Group(), W = 34, H = 20;
-  const top = phys({ color: 0x131416, metalness: .55, roughness: .42 }), gloss = phys({ color: 0x08090a, roughness: .5, metalness: .2 });
+  const top = phys({ color: 0x0d0e10, metalness: .35, roughness: .5 }), gloss = phys({ color: 0x08090a, roughness: .5, metalness: .2 });
   g.add(slab(W, H, 1.6, .35, top, 0, 0, -.8), slab(W + .3, H + .3, .5, .2, alu, 0, 0, -1.35), slab(9.4, H - .6, .14, .06, gloss, 0, 0, .02));
   const print = [], knobs = [], marks = [], rings = [], leds = [], slots = [], caps = [], lines = [], pads = [], small = [];
   const txt = (s, x, y, k = .26, c = '#aeb3b9') => print.push([s, x, y, k, c]);
@@ -65,10 +65,10 @@ export function mixer() {
     g.add(plane(9.4, 2.5, canvas(1024, 272, (x, w, h) => {
       x.fillStyle = '#040506'; x.fillRect(0, 0, w, h);
       for (let i = 0; i < w; i += 5) { const b = Math.pow(Math.abs(Math.sin(i * .049)), 8), v = (18 + b * 78 + rnd(i + s) * 34) * (.6 + .4 * Math.sin(i * .006 + s)); x.fillStyle = i < w / 2 ? (s < 0 ? '#1f5fae' : '#a8401a') : (s < 0 ? '#58a9ff' : '#ff7f45'); x.fillRect(i, 160 - v / 1.3, 3, v * 1.54); }
-      x.fillStyle = '#fff'; x.fillRect(w / 2 - 1.5, 62, 3, h); x.font = '500 34px ' + FONT; x.fillText(s < 0 ? 'Дека 1' : 'Дека 2', 24, 44); x.fillStyle = '#9aa1a8'; x.textAlign = 'right'; x.fillText(s < 0 ? 'Am' : 'C', w - 24, 44);
+      x.fillStyle = '#fff'; x.fillRect(w / 2 - 1.5, 62, 3, h); x.font = '500 34px ' + FONT; x.fillText(s < 0 ? 'DECK 1' : 'DECK 2', 24, 44); x.fillStyle = '#9aa1a8'; x.textAlign = 'right'; x.fillText(s < 0 ? 'Am' : 'C', w - 24, 44);
     }), X, 8, .03));
     // педи
-    for (let i = 0; i < 8; i++) pads.push([X - 3 + (i % 4) * 2, -5.7 - Math.floor(i / 4) * 1.75, .1, 0, [0xff3d6e, 0xff9a1f, 0x38d27a, 0x2f8dff, 0x9a5bff, 0x22c7dd, 0xe8edf2, 0xffd21a][(i + (s > 0 ? 3 : 0)) % 8]]);
+    for (let i = 0; i < 8; i++) pads.push([X - 3 + (i % 4) * 2, -5.7 - Math.floor(i / 4) * 1.75, .1, 0, s < 0 ? (i < 4 ? 0x2f8dff : 0x22c7dd) : (i < 4 ? 0xff7a1f : 0xff3d4e)]);
     fader(X + s * 5.3, .6, 6.4, .5 + s * .08); txt('TEMPO', X + s * 5.3, -3.1, .24);
     for (const [i, n, c] of [[0, 'CUE', 0xffa21f], [1, 'PLAY', 0x35e07a]]) { const b = new THREE.Mesh(new THREE.TorusGeometry(.62, .06, 12, 48), basic(c, { toneMapped: false })), k = new THREE.Mesh(lathe([[0, .3], [.5, .3], [.56, .24], [.56, 0]].reverse()), cap); b.position.set(X - s * 5.3, -5.7 - i * 1.75, .1); k.position.set(X - s * 5.3, -5.7 - i * 1.75, 0); g.add(b, k); txt(n, X - s * 5.3, -5.7 - i * 1.75, .22, '#e8eaec'); }
   }
@@ -79,7 +79,7 @@ export function mixer() {
     many(lathe([[0, .66], [.4, .66], [.44, .62], [.47, .1], [.55, .06], [.55, 0]].reverse()), phys({ color: 0x1d1f22, roughness: .4, clearcoat: .4, side: 2 }), knobs),
     many(new THREE.BoxGeometry(.06, .28, .02), basic(0xf4f5f6), marks, false), many(new THREE.RingGeometry(.58, .625, 40), basic(0x8d9298), rings, false),
     many(new THREE.BoxGeometry(.34, .24, .05), basic(0xffffff, { toneMapped: false }), leds, false), many(new RoundedBoxGeometry(1.1, .5, .14, 3, .06), basic(0xffffff), small, false),
-    many(new RoundedBoxGeometry(1.7, 1.45, .22, 4, .1), phys({ color: 0xffffff, roughness: .45 }), pads), many(new RoundedBoxGeometry(1.5, 1.25, .235, 4, .1), basic(0xffffff, { transparent: true, opacity: .55, toneMapped: false }), pads, false));
+    many(new RoundedBoxGeometry(1.72, 1.47, .16, 4, .08), basic(0xffffff, { toneMapped: false }), pads, false), many(new RoundedBoxGeometry(1.6, 1.35, .24, 4, .1), phys({ color: 0xffffff, roughness: .8, metalness: 0 }), pads.map(p => [...p.slice(0, 4), new THREE.Color(p[4]).multiplyScalar(.16).getHex()])));
   // друк на панелі
   const K = 60; g.add(plane(W, H, canvas(W * K, H * K, x => { x.textAlign = 'center'; x.textBaseline = 'middle'; print.forEach(([s, a, b, k, c]) => { x.fillStyle = c; x.font = `500 ${k * K}px ${FONT}`; x.fillText(s, (a + W / 2) * K, (H / 2 - b) * K); }); }, { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }), 0, 0, .24));
   g.jogs = jogs; return g;
@@ -88,16 +88,21 @@ export function mixer() {
 /* ---------- низькопрофільна клавіатура з літерами ---------- */
 export function keyboard() {
   const g = new THREE.Group(), u = 1.9, W = 15 * u, H = 6 * u;
-  const L = 'Esc,F1,F2,F3,F4,F5,F6,F7,F8,F9,F10,F11,F12,Del;`ʼ,1!,2",3№,4;,5%,6:,7?,8*,9(,0),-_,=+,⌫;Tab,QЙ,WЦ,EУ,RК,TЕ,YН,UГ,IШ,OЩ,PЗ,[Х,]Ї,\\Ґ;Caps,AФ,SІ,DВ,FА,GП,HР,JО,KЛ,LД,:Ж,"Є,Enter;Shift,ZЯ,XЧ,CС,VМ,BИ,NТ,MЬ,<Б,>Ю,/.,Shift;Ctrl,Win,Alt,,Alt,Fn,←,→'.replace('4;,', '4¦,').split(';').map(r => r.split(','));
-  const widths = [[1, ...Array(12).fill(1), 2], [...Array(13).fill(1), 2], [1.5, ...Array(12).fill(1), 1.5], [1.75, ...Array(11).fill(1), 2.25], [2.25, ...Array(10).fill(1), 2.75], [1.25, 1.25, 1.25, 6.25, 1.25, 1.25, 1.25, 1.25]];
+  // розкладка Mac, тільки англійські літери
+  const L = 'esc,F1,F2,F3,F4,F5,F6,F7,F8,F9,F10,F11,F12,⏏;`~,1!,2@,3#,4$,5%,6^,7&,8*,9(,0),-_,=+,delete;tab,Q,W,E,R,T,Y,U,I,O,P,[{,]},\\|;caps lock,A,S,D,F,G,H,J,K,L,¦:,\'",return;shift,Z,X,C,V,B,N,M,¸<,.>,/?,shift;fn,control,option,command,,command,option,←,↑,→'.split(';').map(r => r.split(','));
+  const widths = [[1, ...Array(12).fill(1), 2], [...Array(13).fill(1), 2], [1.5, ...Array(12).fill(1), 1.5], [1.75, ...Array(11).fill(1), 2.25], [2.25, ...Array(10).fill(1), 2.75], [1, 1, 1.25, 1.5, 5.25, 1.5, 1.25, 1, 1, 0.25].slice(0, 9).concat(1.25).map((w, i) => i === 4 ? 5.25 - 1 : w)];
   const metal = phys({ color: 0x3b3e43, metalness: 1, roughness: .34, anisotropy: .8 });
   g.add(slab(W + 1, H + 2.6, .7, .25, metal, 0, .8, -.65), slab(W + 1.06, H + 2.66, .16, .07, alu, 0, .8, -.72));
-  g.add(plane(W + .05, H, basic(0x2f7dff, { toneMapped: false }), 0, 0, -.27));
+  // неон під клавішами і навколо корпусу: колір щокадру задає сцена
+  const neon = basic(0x2f7dff, { toneMapped: false }); g.add(plane(W + .05, H, neon, 0, 0, -.27));
+  const halo = canvas(256, 192, (x, w, h) => { x.filter = 'blur(22px)'; x.fillStyle = '#fff'; x.fillRect(46, 46, w - 92, h - 92); x.fillRect(46, 46, w - 92, h - 92); }, { depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const strip = basic(0xffffff, { toneMapped: false }), edge = new THREE.Mesh(new RoundedBoxGeometry(W + 1.18, H + 2.78, .1, 3, .05), strip); edge.position.set(0, .8, -.84); g.add(plane(W * 1.52, (H + 2.6) * 1.75, halo, 0, .8, -1.3), edge);
+  g.neon = [neon, halo, strip];
   const cell = 128, C = 14, tex = canvas(C * cell, 6 * cell, x => {
     x.textBaseline = 'middle'; x.fillStyle = '#eef5ff';
-    L.forEach((r, j) => r.forEach((s, i) => { const X = i * cell, Y = j * cell; s = s.replace('¦', ';');
-      if ([...s].length === 2 && !/^F\d$|^Fn$/.test(s)) { const [a, b] = [...s]; x.textAlign = 'left'; x.font = `500 54px ${FONT}`; x.fillText(a, X + 22, Y + 42); x.textAlign = 'right'; x.font = `400 40px ${FONT}`; x.fillText(b, X + 106, Y + 92); }
-      else { x.textAlign = 'center'; x.font = `500 ${[...s].length > 1 ? 34 : 54}px ${FONT}`; x.fillText(s, X + 64, Y + 66); } }));
+    L.forEach((r, j) => r.forEach((s, i) => { const X = i * cell, Y = j * cell; s = s.replace('¦', ';').replace('¸', ',');
+      if ([...s].length === 2 && !/^F\d$|^fn$/.test(s)) { const [a, b] = [...s]; x.textAlign = 'center'; x.font = `400 42px ${FONT}`; x.fillText(b, X + 64, Y + 40); x.fillText(a, X + 64, Y + 88); }
+      else { x.textAlign = 'center'; x.font = `${s.length > 1 ? 400 : 500} ${s.length > 6 ? 25 : s.length > 1 ? 29 : 58}px ${FONT}`; x.fillText(s, X + 64, Y + 66); } }));
   }, { depthWrite: false, toneMapped: false });
   const keys = {}, uv = [], pos = [], idx = [];
   widths.forEach((r, j) => { let x = -W / 2; r.forEach((w, i) => {
@@ -113,8 +118,14 @@ export function keyboard() {
   }
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); q.setIndex(idx);
   g.add(new THREE.Mesh(q, tex));
-  // ролик гучності і кнопки
-  const roll = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, 2.6, 60), phys({ color: 0x8a8d92, metalness: 1, roughness: .3 })); roll.rotation.z = Math.PI / 2; roll.position.set(W / 2 - 2, H / 2 + 1, -.3); roll.castShadow = true; g.add(roll);
-  g.add(many(new THREE.CylinderGeometry(.36, .36, .14, 36).rotateX(Math.PI / 2), topM, [0, 1, 2, 3].map(i => [-W / 2 + .9 + i * 1.2, H / 2 + 1, -.26, 0, 0x26282c])));
+  // круглі кнопки з підписами і живлення з лампочкою
+  const by = H / 2 + .92, B = [['MODE', 0], ['VOL −', 1], ['VOL +', 2], ['MUTE', 3]];
+  g.add(many(new THREE.CylinderGeometry(.4, .43, .2, 40).rotateX(Math.PI / 2), topM, B.map(([, i]) => [-W / 2 + .95 + i * 2.3, by, -.24, 0, 0x26282c])), many(new THREE.TorusGeometry(.45, .03, 8, 40), alu, B.map(([, i]) => [-W / 2 + .95 + i * 2.3, by, -.26])));
+  const pw = new THREE.Mesh(new THREE.CylinderGeometry(.5, .53, .22, 48).rotateX(Math.PI / 2), topM.clone()); pw.material.color.set(0x26282c); pw.position.set(W / 2 - .95, by, -.23); pw.castShadow = true;
+  const led = basic(0x46f08a, { toneMapped: false }), ring = new THREE.Mesh(new THREE.TorusGeometry(.58, .05, 10, 56), led); ring.position.set(W / 2 - .95, by, -.24); g.add(pw, ring); g.led = led;
+  g.add(plane(W, 1.2, canvas(W * 60, 72, x => {
+    x.textBaseline = 'middle'; x.fillStyle = '#e9edf2'; x.textAlign = 'left'; x.font = `500 24px ${FONT}`; B.forEach(([n, i]) => x.fillText(n, (.95 + i * 2.3 + .6) * 60, 38));
+    x.textAlign = 'right'; x.fillText('POWER', (W - .95 - .78) * 60, 38); x.strokeStyle = '#e9edf2'; x.lineWidth = 3.4; x.lineCap = 'round'; const X = (W - .95) * 60; x.beginPath(); x.arc(X, 37, 11, -1.0, 4.14); x.stroke(); x.beginPath(); x.moveTo(X, 22); x.lineTo(X, 35); x.stroke();
+  }, { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }), 0, by, -.11));
   return g;
 }

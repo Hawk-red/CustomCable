@@ -15,16 +15,11 @@ export const PLUGS = {
 };
 export const pairs = a => Object.keys(PLUGS).filter(b => PLUGS[b].kind === PLUGS[a].kind && !(a === b && ['xlrm', 'xlrf', 'usba', 'lightning'].includes(a)));
 export const okPair = (a, b) => Object.hasOwn(PLUGS, a) && Object.hasOwn(PLUGS, b) && pairs(a).includes(b);
-export const LEN = { min: .3, max: 3, step: .1, free: 1, perMeter: 150 };
-export const COLOR_STEP = 25;
-// Поки false — на сайті замість цифр табличка «Ціна: узгодимо». Поставте true, коли заповните ціни нижче.
-export const SHOW_PRICES = false;
-// Ціни зі старого сайту. Пари без ціни теж підуть як «узгодимо».
-const BASE = { 'usba+usbc': 350, 'lightning+usba': 420, 'mini+mini': 450 };
-export function price({ a, b, len, colors }) {
-  const p = SHOW_PRICES && BASE[[a, b].sort().join('+')];
-  return p ? Math.round(p + Math.max(0, len - LEN.free) * LEN.perMeter + (new Set(colors).size - 1) * COLOR_STEP) : null;
-}
+export const LEN = { min: .1, max: 3, step: .1 };
+// Ціна залежить тільки від довжини: від 400 ₴ за найкоротший до 800 ₴ за три метри
+export const PRICE = { from: 400, to: 800 };
+export const USD = 44.82; // курс НБУ на 28.12.2026, лише для довідкової ціни в доларах
+export const price = ({ len }) => Math.round((PRICE.from + (PRICE.to - PRICE.from) * (len - LEN.min) / (LEN.max - LEN.min)) / 10) * 10;
 export const WORKS = {
   'blue-white': { a: 'lightning', b: 'usba', shell: 'white', colors: ['white', 'white', 'blue', 'blue'] },
   'red-blue': { a: 'lightning', b: 'usba', shell: 'white', colors: ['red', 'red', 'blue', 'blue'] },

@@ -3,7 +3,7 @@
 Сайт-магазин на одной странице. GitHub Pages отдаёт `index.html` и `assets/` как есть.
 
 - Цены, цвета, длина: `src/catalog.js`
-- Цены сейчас скрыты: заполните `BASE` в `src/catalog.js` и поставьте `SHOW_PRICES = true`
+- Цена зависит от длины: `PRICE` в `src/catalog.js` (400 ₴ за 10 см, 800 ₴ за 3 м), курс для «≈ $» — `USD` там же
 - Разъёмы: `src/plugs.js`, DJ-пульт и клавиатура: `src/gear.js`
 - Тексты: украинский в `index.html`, русский в `src/i18n.js`
 - Сцены (камера, фон, цвета, форма кабеля): список `FRAMES` в `src/stage.js`

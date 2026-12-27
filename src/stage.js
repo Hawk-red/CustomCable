@@ -10,11 +10,12 @@ const line = (f) => Array.from({ length: 12 }, (_, i) => f(i / 11));
 
 const HERO = [[-1.6, .5, 2.6], [-.5, .1, 1.5], [.9, -.7, .9], [2.7, -1.9, .5], [4.8, -2.4, .3], [6.6, -1.5, .3], [7.2, .4, .5], [6.2, 2, .8], [6.4, 3.8, .6], [8.6, 5, .3], [12, 5.2, 0], [16, 5, 0]];
 const PLUG = [[-1.6, 1.2, 1.9], [-.5, .75, 1.15], [.8, .15, .7], [2.4, -.5, .5], [4.2, -.8, .3], [6.2, -.6, .2], [8.4, 0, 0], [10.8, .6, 0], [13.4, .9, 0], [16, .8, 0], [19, .5, 0], [22, .2, 0]];
-const RING = line(t => { const a = 2.5 - t * 7.4; const r = 3.3 + t * .25; return [Math.cos(a) * r, Math.sin(a) * r, .9 - t * 1.5]; });
+// відкрита петля: кінці розходяться вгору, ніщо нічого не перекриває
+const OMEGA = [[-2.35, 4.3, 1.5], [-1.75, 3.2, 1.2], [-1.9, 2.1, .9], [-2.95, .95, .7], [-3.35, -.8, .5], [-2.1, -2.75, .4], [2.1, -2.75, .4], [3.35, -.8, .5], [2.95, .95, .7], [1.9, 2.1, .9], [1.75, 3.2, 1.2], [2.35, 4.3, 1.5]];
 const HORSE = [[-3.4, 3.4, 1.7], [-2.85, 2.4, 1.3], [-2.7, 1, .9], [-2.95, -.8, .6], [-2.4, -2.4, .4], [-.9, -3.4, .3], [.9, -3.4, .3], [2.4, -2.4, .4], [2.95, -.8, .6], [2.7, 1, .9], [2.85, 2.4, 1.3], [3.4, 3.4, 1.7]];
-const SHORT = line(t => { const a = 2.7 - t * 4.1; return [Math.cos(a) * 1.9, Math.sin(a) * 1.7, .5 - t * .5]; });
-const LONG = line(t => { const n = t * 11; return [(n % 2 ? 1 : -1) * 8.7 * (n === 0 || n === 11 ? .82 : 1), 6.6 - 13.2 * t, Math.sin(n) * .2]; });
-
+// змійка росте вшир, ряди весь час на відстані, тож кабель ніде не перетинає сам себе
+const SNAKE = g => { const e = Math.min(1, g * 5), h = 5.6 + 7.6 * e, w = .1 + 8.6 * Math.pow(g, 1.25);
+  return line(t => { const n = Math.round(t * 11); return [(n % 2 ? 1 : -1) * w * (n === 0 || n === 11 ? .82 : 1), h / 2 - h * t, Math.sin(n) * .15 * g]; }); };
 const BASE = { front: 2, swing: 0, gap: .8, sh: [0, 0], fov: 30, desk: 0, keys: 0, multi: 0, pool: .16 };
 const DARK = '#0c0d0f', GREY = '#1b1d20';
 const two = (a, b) => [W[a], W[a], W[b], W[b]];
@@ -42,12 +43,12 @@ export const FRAMES = [
   { s: 'keys', a: .85, pc: 'cyan', cp: PLUGKEY, cam: [2.6, 1.6, 8.4], tg: [-1.4, 8.4, -1], sh: [.3, -.2], m: { sh: [.34, -.16], z: 1.75 }, bg: '#0e1116', pool: .14, keys: 1, col: two('white', 'cyan'), pa: 'usbc', pb: 'usba' },
   { s: 'keys', a: 1, pc: 'cyan', cp: PLUGKEY, cam: [3, 1.9, 8.2], tg: [-1.4, 8.4, -1], sh: [.3, -.2], m: { sh: [.34, -.16], z: 1.75 }, bg: '#0e1116', pool: .14, keys: 1, col: two('white', 'cyan'), pa: 'usbc', pb: 'usba' },
   ...[['#8f1019', 'white', 'black', -5], ['#0b2fb3', 'white', 'yellow', -3], ['#b83a05', 'black', 'white', -1], ['#0a5a45', 'lime', 'black', 1], ['#43189c', 'cyan', 'pink', 3]].map(([bg, x, y, cy], i) =>
-    ({ s: 'colors', a: i / 4, pc: ['black', 'yellow', 'white', 'lime', 'pink'][i], cp: RING, cam: [i * 1.3, cy, 20], tg: [0, 0, 0], sh: [.4, -.04], m: { sh: [.03, -.18], z: 2.1 }, bg, pool: .16, col: i < 3 ? two(x, y) : i === 3 ? [W.lime, W.white, W.black, W.black] : [W.cyan, W.pink, W.white, W.yellow], pa: 'usbc', pb: 'usba' })),
-  ...[[0, '#1b1d20', two('white', 'black'), 0], [.2, '#8f1019', two('white', 'yellow'), 0], [.42, '#0b2fb3', two('white', 'red'), .3], [.64, '#0a5a45', two('white', 'black'), .62], [.92, DARK, two('white', 'black'), 1.02], [1, DARK, two('white', 'black'), 1.02]].map(([a, bg, col, multi]) => {
-    const g = Math.min(1, a / .92), mix = (p, q) => p.map((v, i) => v + (q[i] - v) * g);
-    return { s: 'length', a, pc: { 0: 'white', .2: 'yellow', .42: 'red', .64: 'lime' }[a] ?? 'orange', cp: SHORT.map((p, j) => mix(p, LONG[j])), tall: SHORT.map((p, j) => mix(p, [-LONG[j][1], LONG[j][0] * .92, LONG[j][2]])), cam: mix([0, -1, 18], [0, -5, 35]), tg: [0, 0, 0], sh: mix([.38, 0], [.32, 0]), m: { sh: mix([.1, -.16], [0, -.2]), z: 1.8 }, bg, col, multi, pa: 'usbc', pb: 'usba' };
+    ({ s: 'colors', a: i / 4, pc: ['black', 'yellow', 'white', 'lime', 'pink'][i], cp: OMEGA, cam: [-3 + i * 1.6, cy, 20.5], tg: [0, 1.4, .5], sh: [.42, -.03], m: { sh: [.03, -.2], z: 1.95 }, bg, pool: .16, col: i < 3 ? two(x, y) : i === 3 ? [W.lime, W.white, W.black, W.black] : [W.cyan, W.pink, W.white, W.yellow], pa: 'usbc', pb: 'usba' })),
+  ...[[0, '#1b1d20', two('white', 'black'), 0], [.1, '#5a1018', two('white', 'orange'), 0], [.2, '#8f1019', two('white', 'yellow'), 0], [.42, '#0b2fb3', two('white', 'red'), .3], [.64, '#0a5a45', two('white', 'black'), .62], [.92, DARK, two('white', 'black'), 1.02], [1, DARK, two('white', 'black'), 1.02]].map(([a, bg, col, multi]) => {
+    const g = Math.min(1, a / .92), cp = SNAKE(g), d = 19 + 9 * Math.min(1, g * 5) + 7 * g;
+    return { s: 'length', a, pc: { 0: 'white', .1: 'orange', .2: 'yellow', .42: 'red', .64: 'lime' }[a] ?? 'orange', cp, tall: cp.map(([x, y, z]) => [-y, x * .92, z]), cam: [0, -1 - 4 * g, d], tg: [0, 0, 0], sh: [.38 - .06 * g, 0], m: { sh: [0, -.2], z: 2.45 - .6 * g }, bg, col, multi, pa: 'usbc', pb: 'usba' };
   }),
-  { s: 'build', a: 0, pre: 1, pc: 'user', cp: HORSE, cam: [0, -2, 27], tg: [0, 1.3, .6], sh: [-.42, -.02], m: { sh: [.2, .6], z: 3.15 }, bg: GREY, col: 'user', pa: 'user', pb: 'user' },
+  { s: 'build', a: 0, pre: 1, pc: 'user', cp: HORSE, cam: [0, -2, 27], tg: [0, 1.3, .6], sh: [-.42, -.02], m: { sh: [.2, .63], z: 3.3 }, bg: GREY, col: 'user', pa: 'user', pb: 'user' },
 ];
 // кольори рядів у фіналі сцени з довжиною
 const ROWS = [['white', 'red'], ['black', 'yellow'], ['white', 'blue'], ['orange', 'black'], ['cyan', 'white'], ['violet', 'pink'], ['lime', 'black'], ['red', 'yellow'], ['white', 'black'], ['blue', 'cyan'], ['pink', 'white']];

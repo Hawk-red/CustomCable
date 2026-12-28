@@ -25,7 +25,7 @@ nav{display:flex;gap:8px;align-items:center}
 
 /* Сцени. Заголовок лежить під полотном, тож кабель проходить поверх літер */
 .film{position:relative;height:var(--h,220vh)}
-#hero{--h:480vh}#plugs{--h:1000vh}#desk{--h:220vh}#keys{--h:320vh}#colors{--h:270vh}#length{--h:420vh}
+#hero{--h:480vh}#plugs{--h:1240vh}#desk{--h:220vh}#keys{--h:320vh}#colors{--h:270vh}#length{--h:300vh}
 .back,.front{position:sticky;top:0;height:100vh;height:100svh;padding:88px var(--pad) clamp(24px,5svh,56px)}
 .back{z-index:1;font:var(--h1);letter-spacing:-.045em;text-wrap:balance}
 .front{z-index:3;margin-top:-100vh;margin-top:-100svh;display:flex;align-items:flex-end;pointer-events:none}
@@ -36,8 +36,8 @@ nav{display:flex;gap:8px;align-items:center}
 .btn:hover{background:#fff}.btn:active{background:#c9ccd0}.btn:disabled{opacity:.55}
 .beats{display:grid;align-content:start}.front .beats{align-content:end}
 .beat{grid-area:1/1;opacity:0;transition:opacity .35s}.beat.on{opacity:1}.beat:not(.on){pointer-events:none}.beat:not(.on) a{visibility:hidden}
-#length .back{display:flex;flex-direction:column;gap:.12em}
-#length .back span{font-size:clamp(20px,2vw,32px);line-height:1.2;letter-spacing:-.02em}
+#length small{display:block;font-size:clamp(20px,2vw,32px);line-height:1.2;letter-spacing:-.02em;margin-bottom:.5em}
+#length .front{display:grid;align-content:stretch;align-items:stretch;grid-template-rows:1fr}#length .front>p{align-self:end}.far{align-self:start;justify-self:end;width:min(39vw,720px);margin-top:3vh}.far b{display:block;font:500 clamp(30px,4.1vw,76px)/1.04 "Geo",sans-serif;letter-spacing:-.045em;text-wrap:balance}.far p{margin-top:1.2em;max-width:26em}
 #meters{font-size:clamp(76px,min(15vw,30svh),270px);line-height:.95;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
 .nogl{display:none}
 
@@ -50,7 +50,6 @@ nav{display:flex;gap:8px;align-items:center}
 .seen .ph{clip-path:inset(0 round 6px)}.seen .ph img{transform:none}
 .shots figure:nth-child(2) :is(.ph,.ph img){transition-delay:.14s}.shots figure:nth-child(3) :is(.ph,.ph img){transition-delay:.28s}
 @media(hover:hover){.seen .ph:hover img{transform:scale(1.06);transition-duration:.7s;transition-delay:0s}}
-#length .back span{transition:transform .7s cubic-bezier(.3,.7,.1,1),opacity .4s;width:max-content}#length .back .up{transform:translate(var(--dx),var(--dy))}
 #dice,.link{background:none;border:0;padding:0;min-height:44px;color:var(--ink);text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}
 
 /* Конструктор */
@@ -115,7 +114,7 @@ footer{position:relative;z-index:4;background:var(--black);display:flex;flex-wra
   .plate{padding:8px 16px}
   .nav,.reel{height:80px}.reel img{height:54px}.end{grid-template-columns:28px 1fr 28px}
   .shots{grid-template-columns:repeat(3,78vw);overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--pad);margin-inline:calc(var(--pad)*-1);padding-inline:var(--pad);scrollbar-width:none}.shots::-webkit-scrollbar{display:none}.shots figure{scroll-snap-align:start}
-  #length .back .up{transform:none;opacity:0}
+  .far{align-self:end;justify-self:start;width:62vw;margin:0}
 }
 @media(max-width:480px){.palette{gap:4px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}

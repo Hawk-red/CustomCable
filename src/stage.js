@@ -23,10 +23,9 @@ const PLUG = [[1.6, 1.2, 1.9], [.5, .75, 1.15], [-.8, .15, .7], [-2.4, -.5, .5],
 // відкрита петля: кінці розходяться вгору, ніщо нічого не перекриває
 const OMEGA = [[-2.35, 4.3, 1.5], [-1.75, 3.2, 1.2], [-1.9, 2.1, .9], [-2.95, .95, .7], [-3.35, -.8, .5], [-2.1, -2.75, .4], [2.1, -2.75, .4], [3.35, -.8, .5], [2.95, .95, .7], [1.9, 2.1, .9], [1.75, 3.2, 1.2], [2.35, 4.3, 1.5]];
 const HORSE = [[-3.4, 3.4, 1.7], [-2.85, 2.4, 1.3], [-2.7, 1, .9], [-2.95, -.8, .6], [-2.4, -2.4, .4], [-.9, -3.4, .3], [.9, -3.4, .3], [2.4, -2.4, .4], [2.95, -.8, .6], [2.7, 1, .9], [2.85, 2.4, 1.3], [3.4, 3.4, 1.7]];
-// змійка росте вшир, ряди весь час на відстані, тож кабель ніде не перетинає сам себе
-const SNAKE = g => { const e = Math.min(1, g * 5), h = 5.6 + 7.6 * e, w = .1 + 8.6 * Math.pow(g, 1.25);
-  return line(t => { const n = Math.round(t * 11); return [(n % 2 ? 1 : -1) * w * (n === 0 || n === 11 ? .82 : 1), h / 2 - h * t, Math.sin(n) * .15 * g]; }); };
-const BASE = { front: 2, swing: 0, gap: .8, sh: [0, 0], fov: 30, desk: 0, keys: 0, car: 0, dock: 0, roll: 0, multi: 0, five: 0, gone: 0, ins: 0, pool: .16 };
+// короткий кабель на 10 см крупно
+const SHORT = line(t => [(t - .5) * 5.6, Math.sin(t * Math.PI) * -.25, 0]);
+const BASE = { front: 2, swing: 0, gap: .8, sh: [0, 0], fov: 30, desk: 0, keys: 0, car: 0, dock: 0, roll: 0, five: 0, gone: 0, ins: 0, pool: .16 };
 const lerp = (a, b, t) => a + (b - a) * t;
 const DARK = '#0c0d0f', GREY = '#1b1d20';
 const two = (a, b) => [W[a], W[a], W[b], W[b]];
@@ -34,12 +33,17 @@ const two = (a, b) => [W[a], W[a], W[b], W[b]];
 const DESKIN = [[4.4, 11.8, -1.15], [4.4, 14, -1.15], [4.6, 16.4, -.6], [5.6, 18.9, .2], [7.8, 20.9, .8], [10.4, 21.8, .9], [12.8, 20.8, .7], [15.4, 20, .5], [18.6, 20.6, .3], [22.4, 22.4, 0], [27, 24, 0], [32, 25, 0]];
 const PLUGKEY = [[-2, 8.72, -1.35], [-2, 10.2, -1.32], [-1.8, 12.4, -.7], [-.6, 14.6, 0], [1.8, 16, .3], [4.2, 15.6, .3], [5.6, 13.9, .3], [7.6, 12.8, .3], [10.4, 13.4, .2], [14, 15.4, 0], [18, 17, 0], [22, 18, 0]];
 // десять кабелів від найкоротшого до найдовшого: [метри, жили, жили, роз'єми, колір роз'ємів]. Поєднання кольорів — зі словника Сандзо Вади
-const LAST = .6;
-const TEN = [[.1, 'white', 'pink', 'usbc', 'usbc', 'pink'], [.2, 'orange', 'cyan', 'usbc', 'lightning', 'orange'], [.3, 'black', 'yellow', 'mini', 'mini', 'yellow'], [.5, 'white', 'blue', 'usba', 'lightning', 'blue'], [.8, 'black', 'red', 'rca', 'rca', 'red'],
-  [1, 'white', 'black', 'jack', 'jack', 'white'], [1.5, 'white', 'orange', 'hdmi', 'hdmi', 'black'], [2, 'black', 'lime', 'xlrm', 'xlrf', 'lime'], [2.5, 'pink', 'violet', 'usba', 'usbc', 'violet'], [3, 'white', 'cyan', 'jack', 'mini', 'cyan']];
+const TEN = [[.1, 'white', 'black', 'usbc', 'usbc', 'white'], [.2, 'orange', 'cyan', 'usbc', 'lightning', 'orange'], [.3, 'black', 'yellow', 'mini', 'mini', 'yellow'], [.5, 'white', 'blue', 'usba', 'lightning', 'blue'], [.8, 'black', 'red', 'rca', 'rca', 'red'],
+  [1, 'white', 'pink', 'jack', 'jack', 'pink'], [1.5, 'white', 'orange', 'hdmi', 'hdmi', 'black'], [2, 'black', 'lime', 'xlrm', 'xlrf', 'lime'], [2.5, 'pink', 'violet', 'usba', 'usbc', 'violet'], [3, 'white', 'cyan', 'jack', 'mini', 'cyan']];
 const TIP = { usbc: 1.72, usba: 2.48, lightning: 1.68, hdmi: 2.42, mini: 3.08, jack: 5.58, rca: 3.76, xlrm: 4.5, xlrf: 4.4 }, SPAN = m => 46.5 * Math.pow(m / 3, .7), TENZ = 74;
-// поки XLR у мікрофоні, поєднання змінюються самі: [роз'єм, жила, жила]
-const MIX = [['red', 'black', 'red'], ['black', 'white', 'orange'], ['orange', 'black', 'cyan'], ['yellow', 'white', 'black'], ['pink', 'white', 'cyan'], ['lime', 'black', 'orange']];
+// поки штекер у приладі, поєднання змінюються: [роз'єм, жила, жила]. Кожне встигає показатися і за прокруткою, і саме по собі
+const MIX = {
+  xlrf: [['red', 'black', 'red'], ['orange', 'black', 'cyan'], ['pink', 'white', 'cyan'], ['red', 'white', 'red'], ['black', 'white', 'orange'], ['yellow', 'white', 'black']],
+  rca: [['orange', 'black', 'orange'], ['blue', 'white', 'blue'], ['red', 'black', 'red'], ['lime', 'black', 'lime'], ['violet', 'white', 'violet']],
+};
+// частка прокрутки, де починається кожен роз'єм: мікрофон і колонка тримаються довше
+const HOLD_AT = [2.1, 1, 1.8, 1, 1, 1], SUM = HOLD_AT.reduce((a, b) => a + b, 0);
+export const PLUG_AT = HOLD_AT.map((_, i) => HOLD_AT.slice(0, i).reduce((a, b) => a + b, 0) / SUM);
 const SHOW = { cam: [2.4, 1.6, 12.5], tg: [2, 1.4, .5], sh: [.24, -.12], m: { sh: [.06, -.05], z: 1.75 }, bg: GREY, cp: PLUG, pb: 'none' };
 
 // s — розділ, a — частка прокрутки; pa/pb — роз'єми на кінцях; m — поправки для вертикального екрана
@@ -50,12 +54,12 @@ export const FRAMES = [
     ({ s: 'hero', a, car: 1, dock, pc: 'black', cp, cam, tg, sh, m: { sh: ms, z }, bg: '#17191c', pool: .26, col: two('black', 'lime'), pa: 'nacs', pb: 'none' })),
   // кожен штекер: прилетів, показався, змінив колір, увійшов у свій прилад, вийшов
   ...['xlrf', 'jack', 'rca', 'hdmi', 'usbc', 'lightning'].flatMap((pa, i, A) => {
-    const n = A.length, look = [
+    const n = A.length, e = HOLD_AT[i] - 1, look = [
       [[two('white', 'black'), 'black'], [two('white', 'red'), 'red'], [two('black', 'red'), 'red']], [[two('white', 'orange'), 'white'], [two('black', 'lime'), 'black'], [two('white', 'red'), 'red']],
       [[two('white', 'red'), 'red'], [two('black', 'cyan'), 'cyan'], [two('black', 'orange'), 'orange']], [[two('violet', 'black'), 'violet'], [two('white', 'orange'), 'orange'], [two('black', 'lime'), 'black']],
       [[two('steel', 'orange'), 'black'], [two('black', 'lime'), 'lime'], [two('white', 'cyan'), 'white']], [[two('white', 'blue'), 'blue'], [two('white', 'pink'), 'pink'], [two('white', 'violet'), 'violet']]][i];
     const D = [14.5, 14, 13, 12, 11.5, 11.5][i], X = [-.3, -.34, -.3, -.26, -.2, -.2][i], mx = [-.1, -.3, -.12, -.04, 0, 0][i], z = [1.9, 2, 1.85, 1.8, 1.7, 1.7][i];
-    const f = (q, k, ins = 0) => { const a = (i + q) / n; return { ...SHOW, s: 'plugs', a, pa, ins, col: look[k][0], pc: look[k][1], cam: [3.2 - q * 1.4, 2.4 - q * 1.2, D], sh: [X, -.14], m: { sh: [mx, -.2], z } }; };
+    const f = (q, k, ins = 0) => { const a = PLUG_AT[i] + (q > .6 ? q + e : q) / SUM; return { ...SHOW, s: 'plugs', a, pa, ins, col: look[k][0], pc: look[k][1], cam: [3.2 - q * 1.4, 2.4 - q * 1.2, D], sh: [X, -.14], m: { sh: [mx, -.2], z } }; };
     return [f(i ? .15 : .02, 0), f(.33, 1), f(.57, 2, 1), f(.76, 2, 1), f(i < n - 1 ? .86 : 1, 2)];
   }),
   ...[[0, ['white', 'red'], 'red', [-6, -21, 25], [0, 6.6, 0]], [.4, ['black', 'orange'], 'orange', [0, -20, 23], [1.5, 7, 0]], [.72, ['white', 'cyan'], 'white', [5, -18, 21], [2.8, 7.6, 0]], [1, ['black', 'yellow'], 'yellow', [9, -16, 19], [3.6, 8.4, 0]]].map(([a, c, pc, cam, tg], i) =>
@@ -66,18 +70,12 @@ export const FRAMES = [
     return [...P.flatMap((_, i) => [.0, .1].map(d => { const a = i * .18 + d, t = a / .64; return f(a, i, [mix(far[0], mid[0], t), far[1], far[2], far[3], 2.5]); })), f(.82, 3, near), f(.88, 3, near), f(1, 3, near, OFF)]; })(),
   ...[['#8f1019', 'white', 'black', -5], ['#0b2fb3', 'white', 'yellow', -3], ['#b83a05', 'black', 'white', -1], ['#0a5a45', 'lime', 'black', 1], ['#43189c', 'cyan', 'pink', 3]].map(([bg, x, y, cy], i) =>
     ({ s: 'colors', a: i / 4, pc: ['black', 'yellow', 'white', 'lime', 'pink'][i], cp: OMEGA, cam: [-3 + i * 1.6, cy, 20.5], tg: [0, 1.4, .5], sh: [.42, -.03], m: { sh: [.03, -.2], z: 1.95 }, bg, pool: .16, col: i < 3 ? two(x, y) : i === 3 ? [W.lime, W.white, W.black, W.black] : [W.cyan, W.pink, W.white, W.yellow], pa: 'usbc', pb: 'usba' })),
-  ...[[0, '#1b1d20', two('white', 'black'), 0], [.1, '#5a1018', two('white', 'orange'), 0], [.2, '#8f1019', two('white', 'yellow'), 0], [.42, '#0b2fb3', two('white', 'red'), .3], [.64, '#0a5a45', two('white', 'black'), .62], [.92, DARK, two('white', 'black'), 1.02], [1, DARK, two('white', 'black'), 1.02]].map(([a, bg, col, multi]) => {
-    const g = Math.min(1, a / .92), cp = SNAKE(g), d = 19 + 9 * Math.min(1, g * 5) + 9 * g;
-    return { s: 'length', a: a * LAST, pc: { 0: 'white', .1: 'orange', .2: 'yellow', .42: 'red', .64: 'lime' }[a] ?? 'orange', cp, tall: cp.map(([x, y, z]) => [-y, x * .92, z]), cam: [0, -1 - 4 * g, d], tg: [0, 0, 0], sh: [.38 + .03 * g, 0], m: { sh: [0, -.2], z: 2.45 - .6 * g }, bg, col, multi, pa: 'usbc', pb: 'usba' };
-  }),
-  // змійка піднімається, як завіса, а знизу одна за одною викочуються десять довжин; далі вони котяться геть, і на тому самому тлі з'являються фото
-  ...[['length', .65, 0, 0], ['length', .75, .3, 22], ['length', .92, 1, 60], ['length', 1, 1, 60], ['works', 0, 0, 60], ['works', 1, 0, 60], ['works', 1, 0, 60, .3]].map(([s, a, five, up, pre], i) => { const cp = SNAKE(1).map(([x, y, z]) => [x, y + up, z]), T = i ? [0, -5, TENZ] : [0, -5, 37];
-    return { s, a, five, ...(pre && { at: 'build', pre }), gone: i > 1 ? 1 : 0, pc: 'orange', cp, tall: SNAKE(1).map(([x, y, z]) => [-y, x * .92 + up * 1.6, z]), cam: T, tg: [0, 0, 0], sh: i ? [0, 0] : [.41, 0], m: i ? { sh: [0, 0], z: 2.02 } : { sh: [0, -.2], z: 1.85 }, bg: i ? GREY : DARK, col: two('white', 'black'), multi: 1.02, pa: 'usbc', pb: 'usba' }; }),
+  // найкоротший кабель показуємо крупно, він лягає першим рядом, а знизу один за одним викочуються інші довжини
+  ...[['length', 0], ['length', .16], ['length', .45, 1, .42], ['length', .455, 1, .42, 1], ['length', .84, 1, 1, 1], ['length', 1, 1, 1, 1], ['works', 0, 1, 0, 1], ['works', 1, 1, 0, 1], ['works', 1, 1, 0, 1, .3]].map(([s, a, row = 0, five = 0, gone = 0, pre]) =>
+    ({ s, a, five, gone, row, ...(pre && { at: 'build', pre }), pc: 'white', cp: SHORT, cam: row ? [0, -5, TENZ] : [0, -1, 17], tg: [0, 0, 0], sh: row ? [0, 0] : [.3, 0], m: row ? { sh: [0, 0], z: 2.02 } : { sh: [0, -.1], z: 2.9 }, bg: GREY, col: two('white', 'black'), pa: 'usbc', pb: 'usbc' })),
   // кабель конструктора заходить тільки тоді, коли фото вже піднялися вище за нього
   { s: 'build', a: 0, pre: .02, cut: 1, pc: 'user', cp: HORSE, cam: [0, -2, 30], tg: [0, 1.3, .6], sh: [-.42, -.07], m: { sh: [.2, .63], z: 3.3 }, bg: GREY, col: 'user', pa: 'user', pb: 'user' },
 ];
-// кольори рядів у фіналі сцени з довжиною
-const ROWS = [['white', 'red'], ['black', 'yellow'], ['white', 'blue'], ['orange', 'black'], ['cyan', 'white'], ['violet', 'pink'], ['lime', 'black'], ['red', 'yellow'], ['white', 'black'], ['blue', 'cyan'], ['pink', 'white']];
 
 const ease = t => t * t * (3 - 2 * t);
 const _a = new THREE.Color(), _b = new THREE.Color();
@@ -108,10 +106,9 @@ export class Stage {
     sc.add(this.cable.mesh);
     this.plugs = [{}, {}];
     this.bare = [cut(), cut()];
-    this.desk = new THREE.Group(); this.keys = new THREE.Group(); this.car = new THREE.Group(); this.props = {}; this.five = new THREE.Group(); this.autoT = 0;
+    this.desk = new THREE.Group(); this.keys = new THREE.Group(); this.car = new THREE.Group(); this.props = {}; this.five = new THREE.Group(); this.autoT = 0; this.row0 = SHORT; this.r0 = 0;
     const rim = new THREE.DirectionalLight(0xbfd2ff, 1.1); rim.position.set(14, 6, 5); sc.add(rim);
     sc.add(...this.bare, this.desk, this.keys, this.car, this.five);
-    this.cable.setRows(ROWS.map(p => p.map(c => W[c])));
 
     this.user = { col: two('white', 'blue'), a: 'xlrm', b: 'xlrf', len: 1, shell: SHELL.black };
     this.uShell = new THREE.Color(SHELL.black);
@@ -152,6 +149,7 @@ export class Stage {
       const [m, , , pa, pb] = TEN[i], a = TIP[pa] - .25, L = SPAN(m), end = a + L + TIP[pb];
       g.cable.pts.forEach((p, j) => { const s = a + L * j / 11; this.tall ? p.set(0, -s, 0) : p.set(s, 0, 0); }); g.cable.update(); g.ends.forEach((o, k) => this.place(o, k, 0, 0, g.cable));
       g.home = this.tall ? [lerp(-.42, .42, i / 9) * W_, .37 * H] : [-.455 * W_, lerp(.395, -.36, i / 9) * H]; g.far = this.tall ? W_ : H;
+      if (!i) this.row0 = g.cable.pts.map(p => [p.x + g.home[0], p.y + g.home[1], 0]);
       g.label.scale.setScalar(this.tall ? .66 : 1); g.label.position.set(...(this.tall ? [0, -end - 1.3, .6] : [end + 2.7, 0, .6]));
     });
   }
@@ -193,15 +191,15 @@ export class Stage {
     const cut = A.s !== B.s;
     const t = cut ? ease(raw) : ['braid', 'length', 'desk', 'keys', 'plugs'].includes(A.s) ? raw : ease(raw);
     const S = this.S, g = k => lerp(A[k] ?? BASE[k], B[k] ?? BASE[k], t);
-    for (const k of ['front', 'swing', 'gap', 'fov', 'desk', 'keys', 'car', 'dock', 'roll', 'multi', 'five', 'gone', 'ins', 'pool']) S[k] = g(k);
+    for (const k of ['front', 'swing', 'gap', 'fov', 'desk', 'keys', 'car', 'dock', 'roll', 'five', 'gone', 'ins', 'pool']) S[k] = g(k);
     S.swap = ['pa', 'pb'].map((k, i) => {
       const e = this.ends[i], n = f => f[k] === 'user' ? e.cur : f[k];
       return B[k] === 'user' && t > .97 ? [e.prev, e.cur, e.t] : [n(A), n(B), t];
     });
-    const grow = (f, j, c) => this.tall && f.tall ? f.tall[j][c] : f.s === 'build' ? f.cp[j][c] * (c < 2 ? .8 + .25 * this.uLen / 3 : 1) : f.cp[j][c];
+    const grow = (f, j, c) => f.row ? this.row0[j][c] : this.tall && f.tall ? f.tall[j][c] : f.s === 'build' ? f.cp[j][c] * (c < 2 ? .8 + .25 * this.uLen / 3 : 1) : f.cp[j][c];
     for (let j = 0; j < 12; j++) for (let c = 0; c < 3; c++) S.cp[j][c] = lerp(grow(A, j, c), grow(B, j, c), t);
     // різка зміна сцени: старий кабель іде ліворуч, новий заходить праворуч, без перетікання одного в інший
-    if (B.cut) { const q = t < .5, F = q ? A : B, v = B.cut === 'y' && !q ? 1 : 0, dx = q ? -Math.pow(t * 2, 2) * 46 : Math.pow(2 - 2 * t, 2) * (v ? 26 : B.s === 'build' && !this.tall ? -46 : 46); for (let j = 0; j < 12; j++) for (let c = 0; c < 3; c++) S.cp[j][c] = grow(F, j, c) + (c === v ? dx : 0); S.gone = q ? A.gone ?? 0 : 0; S.multi = F.multi ?? 0; if (t <= .97) S.swap = S.swap.map(([a, b]) => q ? [a, a, 0] : [b, b, 0]); }
+    if (B.cut) { const q = t < .5, F = q ? A : B, v = B.cut === 'y' && !q ? 1 : 0, dx = q ? -Math.pow(t * 2, 2) * 46 : Math.pow(2 - 2 * t, 2) * (v ? 26 : B.s === 'build' && !this.tall ? -46 : 46); for (let j = 0; j < 12; j++) for (let c = 0; c < 3; c++) S.cp[j][c] = grow(F, j, c) + (c === v ? dx : 0); S.gone = q ? A.gone ?? 0 : 0; if (t <= .97) S.swap = S.swap.map(([a, b]) => q ? [a, a, 0] : [b, b, 0]); }
     for (let c = 0; c < 3; c++) { S.cam[c] = lerp(A.cam[c], B.cam[c], t); S.tg[c] = lerp(A.tg[c], B.tg[c], t); }
     const sh = f => this.tall ? f.m.sh : f.sh, z = f => this.tall ? f.m.z : Math.max(1, 1.7 * this.h / this.w);
     S.sh[0] = lerp(sh(A)[0], sh(B)[0], t); S.sh[1] = lerp(sh(A)[1], sh(B)[1], t); S.z = lerp(z(A), z(B) * (B.s === 'build' ? (this.tall ? .3 + .7 * this.uZoom : this.uZoom) : 1), t);
@@ -242,12 +240,12 @@ export class Stage {
     const S = this.sample(this.pos), C = this.cable, U = C.u;
 
     const live = this.still ? 0 : 1;
-    // XLR у мікрофоні: блим — і нове поєднання
-    const xl = this.props.xlrf;
-    if (xl?.visible && xl.on > .02 && live) {
-      if (xl.on > .5) this.t0 ??= time; const q = Math.max(0, (time - (this.t0 ?? time)) / 1.15), i = Math.floor(q), f = ease(Math.min(1, (q - i) * 4)), N = MIX[i % MIX.length], O = MIX[(i + MIX.length - 1) % MIX.length], w = xl.on * (i ? 1 : f);
-      const go = (o, n, k) => o.lerp(_a.set(n[k]).lerp(_b.set(n[k + '1']), i ? f : 1), w);
-      two(N[1], N[2]).forEach((c, k) => go(S.col[k], { c: two(O[1], O[2])[k], c1: c }, 'c')); go(S.pc, { c: SHELL[O[0]], c1: SHELL[N[0]] }, 'c');
+    // штекер у приладі: блим — і нове поєднання. Крок веде час, але прокрутка не дає жодного пропустити
+    const kp = S.to.s === 'plugs' ? S.from.ins ? S.from.pa : S.to.pa : null, mixes = MIX[kp], xl = this.props[kp];
+    if (mixes && xl?.visible && xl.on > .02) {
+      if (xl.on > .5) this.t0 ??= time; const n = mixes.length, seen = S.from.ins && S.to.ins ? S.t * (n - .3) : S.from.ins ? n - .3 : 0, q = Math.max(live ? (time - (this.t0 ?? time)) / 1.25 : 0, seen), i = Math.floor(q), f = i ? ease(Math.min(1, (q - i) * 4)) : 1, N = mixes[i % n], O = mixes[(i + n - 1) % n];
+      const go = (o, a, b) => o.lerp(_a.set(a).lerp(_b.set(b), f), xl.on);
+      for (let k = 0; k < 4; k++) go(S.col[k], W[O[k < 2 ? 1 : 2]], W[N[k < 2 ? 1 : 2]]); go(S.pc, SHELL[O[0]], SHELL[N[0]]);
     } else this.t0 = null;
     this.pp[0] = lerp(this.pp[0], this.ptr[0], .06); this.pp[1] = lerp(this.pp[1], this.ptr[1], .06);
     const cam = this.cam;
@@ -292,10 +290,10 @@ export class Stage {
       });
       up = this._up ??= new THREE.Vector3(); up.set(0, 0, 1).lerp(u, e).normalize();
     }
-    C.update(); C.mesh.visible = S.gone < .985;
+    C.update(); C.mesh.visible = S.gone < .5;
 
     U.uFront.value = S.front; U.uSwing.value = S.swing * Math.min(1, (1.05 - S.front) * 5); U.uGap.value = S.gap;
-    U.uTime.value = this.still ? 0 : time; U.uMulti.value = S.multi;
+    U.uTime.value = this.still ? 0 : time;
     U.uFlow.value = Math.max(c01(S.dock * 8 - 7) * S.car, c01((S.ins - .9) * 10)); U.uDir.value = 1;
     C.colors.forEach((c, i) => c.copy(S.col[i]));
     inlay.color.copy(S.col[2]); paint(S.pc);
@@ -305,7 +303,7 @@ export class Stage {
     // роз'єми: старий робить повний оберт і від'їжджає, новий так само приходить
     const build = S.to.s === 'build', user = build && S.t > .97, idle = build ? (time * .55 % (Math.PI * 2)) * live * S.t : 0;
     S.swap.forEach(([from, to, t], i) => {
-      const P = this.plugs[i], vis = i === 0 || S.front > .98;
+      const P = this.plugs[i], vis = S.gone < .5;
       for (const k in P) { P[k].visible = false; P[k].scale.setScalar(1); }
       const get = k => { if (!P[k]) this.scene.add(P[k] = BUILD[k]()); P[k].visible = vis; return P[k]; };
       let bare = 0;
@@ -343,8 +341,8 @@ export class Stage {
     // п'ять кабелів різної довжини
     this.five.visible = S.five > .004;
     if (this.five.visible) { const away = S.to.s === 'works', down = away ? 1 : -1; this.five.children.forEach((g, i) => {
-      const o = away ? 9 - i : i, w = ease(c01((away ? c01(1 - (1 - S.five) * 1.75) : S.five) * 1.9 - o * .1)), k = (1 - w) * g.far * 1.12, x = g.home[0] + (this.tall ? (away ? -k : k) : 0), y = g.home[1] + (this.tall ? 0 : down * k) + Math.sin(time * .5 + i * .9) * .1 * live;
-      g.visible = w > .002; g.position.set(x, y, 0); const sp = i * .7 + time * .42 * live + k * .32 * (away ? -1 : 1); g.roll.rotation.set(this.tall ? 0 : sp, this.tall ? sp : 0, 0); g.label.material.opacity = c01(w * 3 - 2);
+      const o = away ? 9 - i : i, w = !i && !away ? +(S.gone >= .5) : ease(c01((away ? c01(1 - (1 - S.five) * 1.75) : S.five) * 1.9 - (away ? o : i - 1) * .1)), k = (1 - w) * g.far * 1.12, x = g.home[0] + (this.tall ? (away ? -k : k) : 0), y = g.home[1] + (this.tall ? 0 : down * k) + Math.sin(time * .5 + i * .9) * .1 * live;
+      g.visible = w > .002; g.position.set(x, y, 0); if (!i) this.r0 = S.gone < .5 ? 0 : this.r0 + dt * .42 * live; const sp = (i ? i * .7 + time * .42 * live : this.r0) + k * .32 * (away ? -1 : 1); g.roll.rotation.set(this.tall ? 0 : sp, this.tall ? sp : 0, 0); g.label.material.opacity = c01(w * 3 - 2);
     }); }
     // неон клавіатури дихає кольором кабелю
     const kb = this.keys.children[0];

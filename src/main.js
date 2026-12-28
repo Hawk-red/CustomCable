@@ -1,4 +1,4 @@
-import { Stage, FRAMES } from './stage.js';
+import { Stage, PLUG_AT } from './stage.js';
 import { initShop } from './shop.js';
 import { SHELL } from './catalog.js';
 import { RU } from './i18n.js';
@@ -39,10 +39,11 @@ $('#lang').onclick = () => setLang(lang === 'uk' ? 'ru' : 'uk');
 try { if (localStorage.getItem('cc-lang') === 'ru') setLang('ru'); } catch {}
 
 if (stage) {
+  $$('#plugs .back .beat').forEach((b, i) => { b.dataset.r = `${i ? PLUG_AT[i] : -1},${PLUG_AT[i + 1] ?? 2}`; });
   const films = $$('.film').map(el => ({ el, beats: [...el.querySelectorAll('.beat')].map(b => ({ b, r: b.dataset.r.split(',').map(Number) })) }));
-  const meters = $('#meters'), theme = $('meta[name=theme-color]');
+  const theme = $('meta[name=theme-color]');
   const covers = [$('footer')];
-  const top = $('#top'), len = $('#length .back span');
+  const top = $('#top');
   let last = performance.now(), hud = '';
 
   const measure = () => stage.measure();
@@ -76,12 +77,6 @@ if (stage) {
       if (r.bottom < 0 || r.top > vh) continue;
       const p = -r.top / Math.max(1, r.height - vh);
       f.beats.forEach(({ b, r }) => b.classList.toggle('on', p >= r[0] && p < r[1]));
-      if (f.el.id === 'length') {
-        const m = .1 + 2.9 * Math.pow(Math.min(1, Math.max(0, p / .56)), 1.35);
-        meters.textContent = m.toFixed(1).replace('.', ',') + ' м'; meters.style.opacity = Math.max(0, Math.min(1, (.66 - p) * 14));
-        // заголовок іде вгору, у рядок меню, щоб кабелі зайняли весь екран
-        const up = p > .67; if (up !== len.classList.contains('up')) { const l = $('.logo').getBoundingClientRect(); if (up) { len.style.setProperty('--dy', (l.top + l.height / 2 - len.offsetTop - len.offsetHeight / 2) + 'px'); len.style.setProperty('--dx', (innerWidth / 2 - len.offsetLeft - len.offsetWidth / 2) + 'px'); } len.classList.toggle('up', up); };
-      }
     }
   }
   if (!window.__manual) requestAnimationFrame(tick);

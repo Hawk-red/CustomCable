@@ -126,7 +126,7 @@ function phones(M) {
 }
 function speaker() {
   // активний студійний монітор: корпус із заокругленням, динаміки поверх панелі, тож нічого не зрізано
-  const g = new THREE.Group(), cab = phys({ color: 0x16181b, roughness: .34, metalness: .2, clearcoat: .6 }), face = phys({ color: 0x25282d, roughness: .5, metalness: .35 }), ringM = phys({ color: 0xd0d4d9, metalness: 1, roughness: .2 }), copper = phys({ color: 0xc8764a, metalness: 1, roughness: .3, side: 2 }), rub = phys({ color: 0x0d0e10, roughness: .55, side: 2 }), led = basic(0xffffff), halo = basic(0xffffff);
+  const g = new THREE.Group(), cab = phys({ color: 0x16181b, roughness: .34, metalness: .2, clearcoat: .6 }), face = phys({ color: 0x25282d, roughness: .5, metalness: .35 }), ringM = phys({ color: 0xd0d4d9, metalness: 1, roughness: .2 }), copper = phys({ color: 0xc8764a, metalness: 1, roughness: .3, side: 2 }), rub = phys({ color: 0x0d0e10, roughness: .55, side: 2 }), halo = phys({ color: 0x2a2d32, metalness: .8, roughness: .3, clearcoat: 1 });
   add(g, slab(7.6, 12.4, .9, 6.8, cab, .3), 0, 0, -3.6); add(g, slab(7.1, 11.9, .7, .3, face, .1), 0, 0, 3.1);
   const drv = (r, y, tw) => { const o = new THREE.Group(), cone = new THREE.Group(); o.rotation.x = Math.PI / 2; add(g, o, 0, y, 3.4);
     o.add(lathe([[r * 1.24, 0], [r * 1.24, .16], [r * 1.2, .24], [r * 1.06, .24], [r, .12], [r * .97, 0]], ringM, 96)); // рамка
@@ -134,11 +134,11 @@ function speaker() {
     if (tw) o.add(lathe([[r * .98, .16], [r * .72, .08], [r * .5, .05]], face, 72)), cone.add(lathe([[r * .5, .05], [r * .44, .2], [r * .28, .33], [0, .4]], copper, 64));
     else { o.add(lathe([[r * .99, .14], [r * .95, .34], [r * .88, .4], [r * .81, .32], [r * .78, .16]], rub, 96)); cone.add(lathe(Array.from({ length: 61 }, (_, i) => { const u = i / 60; return [r * (.79 - .49 * u), .2 - .19 * u + Math.sin(u * 44) * .008]; }), copper, 96), lathe([[r * .31, .03], [r * .27, .2], [r * .15, .32], [0, .36]], rub, 64)); }
     o.add(cone); return cone; };
-  const wf = drv(2.5, -1.5), tw = drv(1.02, 3.5, 1), hl = add(g, mesh(new THREE.TorusGeometry(3.16, .045, 10, 96), halo), 0, -1.5, 3.44);
+  const wf = drv(2.5, -1.5), tw = drv(1.02, 3.5, 1), hl = add(g, mesh(new THREE.TorusGeometry(3.17, .07, 12, 96), halo), 0, -1.5, 3.42);
   for (const s of [-1, 1]) for (const y of [-5.35, 5.35]) { const b = mesh(new THREE.CylinderGeometry(.14, .14, .08, 6), ringM); b.rotation.x = Math.PI / 2; add(g, b, s * 3, y, 3.42); }
-  add(g, slab(2.6, .5, .24, .06, phys({ color: 0x020203, roughness: .9 }), .02), .9, -5.1, 3.38); add(g, mesh(new THREE.CircleGeometry(.12, 24), led), 2.75, 3.5, 3.42);
-  for (const [k, c] of [[-2.75, 0xd6231f], [-1.55, 0xf0f1f3]]) { const o = new THREE.Group(); o.rotation.x = Math.PI / 2; o.add(lathe([[0, 0], [.5, 0], [.5, .1], [.44, .14], [.44, .3], [.3, .3], [.3, .05]], phys({ color: c, roughness: .4 }), 40), lathe([[.3, .05], [.3, .42], [.22, .42], [.22, .05]], phys({ color: 0xd9a441, metalness: 1, roughness: .25 }), 40)); add(g, o, k, -5.0, 3.4); }
-  return { g, sock: { p: V(-2.75, -5, 3.82), d: V(0, 0, -1), u: V(0, 1, 0) }, live(on, S, t) { const b = on * Math.pow(Math.max(0, Math.sin(t * 7)), 4); wf.position.y = b * .22; tw.position.y = b * .04; led.color.setHex(on > .5 ? 0x46f08a : 0x6a1512); halo.color.copy(S.col[2]).multiplyScalar(on * (.5 + 1.5 * b)).addScalar(.012); } };
+  add(g, slab(3.6, .5, .24, .06, phys({ color: 0x020203, roughness: .9 }), .02), 0, -5.15, 3.38);
+  // кабель входить ззаду, динамік і кільце беруть його колір
+  return { g, sock: { p: V(-2.9, -2.6, -3.62), d: V(.72, 0, .69).normalize(), u: V(0, 1, 0) }, live(on, S, t) { const b = on * Math.pow(Math.max(0, Math.sin(t * 7)), 4); wf.position.y = b * .22; tw.position.y = b * .04; copper.color.setHex(0xc8764a).lerp(S.col[2], on); halo.color.setHex(0x2a2d32).lerp(S.col[2], on); } };
 }
 const glare = () => phys({ color: 0x000000, roughness: .08, metalness: 0, transparent: true, opacity: .1, clearcoat: 1, depthWrite: false });
 function tv() {
@@ -210,6 +210,6 @@ function phone() {
 }
 // [модель, поворот відносно камери, прямокутник на екрані (центр x, y, пів ширини, пів висоти), те саме для телефона, довжина корпусу штекера до гнізда, найменший масштаб]
 export const PROPS = {
-  xlrf: [mic, [.04, .25, .06], [.44, .3, .3, .54], [.22, .38, .6, .31], 2.75, 1.02], jack: [phones, [.1, .5, 0], [.44, .3, .44, .54], [.16, .37, .74, .31], 2.45, 3.2], rca: [speaker, [.05, -.34, 0], [.5, .04, .4, .78], [.26, .32, .64, .34], 2.32, 1],
+  xlrf: [mic, [.04, .25, .06], [.44, .3, .3, .54], [.22, .38, .6, .31], 2.75, 1.02], jack: [phones, [.1, .5, 0], [.44, .3, .44, .54], [.16, .37, .74, .31], 2.45, 3.2], rca: [speaker, [.05, .3, 0], [.5, .04, .4, .78], [.26, .32, .64, .34], 2.32, 1],
   hdmi: [tv, [.03, .1, 0], [.4, .06, .56, .72], [.14, .34, .74, .34], 1.4, .8], usbc: [laptop, [.34, .34, 0], [.42, .04, .54, .72], [.16, .34, .74, .34], 1.12, .95], lightning: [phone, [-.02, .3, -.04], [.46, .24, .36, .56], [.24, .33, .5, .29], 1.02, .8],
 };

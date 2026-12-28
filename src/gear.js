@@ -32,6 +32,9 @@ export function mixer() {
   const g = new THREE.Group(), W = 34, H = 20;
   const top = phys({ color: 0x0d0e10, metalness: .35, roughness: .5 }), gloss = phys({ color: 0x08090a, roughness: .5, metalness: .2 });
   g.add(slab(W, H, 1.6, .35, top, 0, 0, -.8), slab(W + .3, H + .3, .5, .2, alu, 0, 0, -1.35), slab(9.4, H - .6, .14, .06, gloss, 0, 0, .02));
+  // задня панель: сюди входить кабель
+  g.add(slab(9.6, 1.5, .3, .8, phys({ color: 0x1b1d21, metalness: .6, roughness: .4 }), 7.4, H / 2 + .35, -.95));
+  for (const [x, c] of [[4.4, 0xd6231f], [6, 0xf0f1f3], [8.2, 0xd6231f], [9.8, 0xf0f1f3]]) { const o = new THREE.Group(); o.add(new THREE.Mesh(lathe([[0, 0], [.54, 0], [.54, .16], [.46, .22], [.46, .4], [.3, .4], [.3, .05]], 40), phys({ color: c, roughness: .4 })), new THREE.Mesh(lathe([[.3, .05], [.3, .55], [.21, .55], [.21, .05]], 40), phys({ color: 0xd9a441, metalness: 1, roughness: .25 }))); o.position.set(x, H / 2 + 1.1, -.55); g.add(o); }
   const print = [], knobs = [], marks = [], rings = [], leds = [], slots = [], caps = [], lines = [], pads = [], small = [];
   const txt = (s, x, y, k = .26, c = '#aeb3b9') => print.push([s, x, y, k, c]);
   const knob = (x, y, i, n) => { const a = (rnd(i) - .5) * 3.4; knobs.push([x, y, .08, a]); marks.push([x + Math.sin(-a) * .3, y + Math.cos(a) * .3, .748, a]); rings.push([x, y, .09]); if (n) txt(n, x, y - .82, .22); };
@@ -94,10 +97,10 @@ export function keyboard() {
   const metal = phys({ color: 0x3b3e43, metalness: 1, roughness: .34, anisotropy: .8 });
   g.add(slab(W + 1, H + 2.6, .7, .25, metal, 0, .8, -.65), slab(W + 1.06, H + 2.66, .16, .07, alu, 0, .8, -.72));
   // неон під клавішами і навколо корпусу: колір щокадру задає сцена
-  const neon = basic(0x2f7dff, { toneMapped: false }); g.add(plane(W + .05, H, neon, 0, 0, -.27));
+  const neon = basic(0xffffff, { toneMapped: false, vertexColors: true }), neonM = plane(W + .05, H, neon, 0, 0, -.27); g.add(neonM);
   const halo = canvas(256, 192, (x, w, h) => { x.filter = 'blur(22px)'; x.fillStyle = '#fff'; x.fillRect(46, 46, w - 92, h - 92); x.fillRect(46, 46, w - 92, h - 92); }, { depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-  const strip = basic(0xffffff, { toneMapped: false }), edge = new THREE.Mesh(new RoundedBoxGeometry(W + 1.18, H + 2.78, .1, 3, .05), strip); edge.position.set(0, .8, -.84); g.add(plane(W * 1.52, (H + 2.6) * 1.75, halo, 0, .8, -1.3), edge);
-  g.neon = [neon, halo, strip];
+  halo.vertexColors = true; const strip = basic(0xffffff, { toneMapped: false, vertexColors: true }), edge = new THREE.Mesh(new RoundedBoxGeometry(W + 1.18, H + 2.78, .1, 3, .05), strip); edge.position.set(0, .8, -.84); const haloM = plane(W * 1.52, (H + 2.6) * 1.75, halo, 0, .8, -1.3); g.add(haloM, edge);
+  g.neon = [neonM, haloM, edge].map((m, i) => { const p = m.geometry.attributes.position, c = new THREE.BufferAttribute(new Float32Array(p.count * 3), 3); m.geometry.setAttribute('color', c); return { c, u: Float32Array.from({ length: p.count }, (_, j) => Math.min(1, Math.max(0, p.getX(j) / W + .5))), k: [1.5, .75, 1.9][i] }; });
   const cell = 128, C = 14, tex = canvas(C * cell, 6 * cell, x => {
     x.textBaseline = 'middle'; x.fillStyle = '#eef5ff';
     L.forEach((r, j) => r.forEach((s, i) => { const X = i * cell, Y = j * cell; s = s.replace('¦', ';').replace('¸', ',');

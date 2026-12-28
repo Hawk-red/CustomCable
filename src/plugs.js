@@ -194,6 +194,12 @@ export function paint(c) { for (const m of [chrome, black, knurl, evGloss]) m.co
 const phys2 = (color, roughness) => M('MeshPhysicalMaterial', { color, roughness, metalness: .1, clearcoat: 1, clearcoatRoughness: roughness * .6 });
 
 export const BUILD = { none: () => new THREE.Group(), nacs, xlrm, xlrf, jack, mini, rca, usba: usbA, usbc: usbC, lightning, hdmi };
+// Роз'єм зі своїм власним кольором, незалежно від спільного фарбування
+export function tint(o, hex, ring) {
+  const c = new THREE.Color(hex), k = .3 * c.r + .59 * c.g + .11 * c.b > .22 ? 0x101215 : 0xf4f5f6, own = new Map();
+  const take = m => { if (![chrome, black, knurl, inlay].includes(m) && !prints.some(p => p.m === m)) return m; if (!own.has(m)) { const n = m.clone(); n.color.set(m === inlay ? ring : prints.some(p => p.m === m) ? k : hex); own.set(m, n); } return own.get(m); };
+  o.traverse(m => { if (m.isMesh) m.material = take(m.material); }); return o;
+}
 // Рівний зріз кабелю: чотири жили врівень, у кожної мідна цятка посередині
 export function cut() {
   const cu = M('MeshStandardMaterial', { color: 0xe8a04e, roughness: .35, metalness: 1 });

@@ -27,6 +27,10 @@ function setLang(l) {
 let stage;
 try { stage = new Stage($('#stage'), { still }); } catch (e) { root.classList.add('no-gl'); }
 
+// фото відкриваються, коли до них догортали
+const seen = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { e.target.classList.add('seen'); seen.unobserve(e.target); } }), { threshold: .3 });
+$$('.shots figure, #works h2').forEach(f => seen.observe(f));
+
 const shop = initShop(cfg => {
   if (!stage) return;
   stage.user.col = cfg.hex; stage.user.a = cfg.a; stage.user.b = cfg.b; stage.user.shell = SHELL[cfg.shell]; stage.user.len = cfg.len; stage.user.dir = cfg.dirs;
@@ -37,21 +41,8 @@ try { if (localStorage.getItem('cc-lang') === 'ru') setLang('ru'); } catch {}
 if (stage) {
   const films = $$('.film').map(el => ({ el, beats: [...el.querySelectorAll('.beat')].map(b => ({ b, r: b.dataset.r.split(',').map(Number) })) }));
   const meters = $('#meters'), theme = $('meta[name=theme-color]');
-  const covers = [$('#works'), $('footer')];
-  const top = $('#top'), works = $('#works'), shots = $$('.shots figure');
-  // фото можна тягнути мишкою чи пальцем: рух убік перетворюється на прокрутку
-  const box = $('.shots'), room = () => (works.offsetHeight - innerHeight) / 2, topY = () => works.getBoundingClientRect().top + scrollY;
-  const show = i => scrollTo({ top: topY() + room() * Math.max(0, Math.min(2, i)), behavior: still ? 'instant' : 'smooth' });
-  let grab = null;
-  box.addEventListener('pointerdown', e => { if (e.button || e.target.closest('button')) return; grab = { x: e.clientX, y: scrollY, from: Math.round((scrollY - topY()) / room()), go: 0 }; });
-  addEventListener('pointermove', e => { if (!grab) return; const d = e.clientX - grab.x; if (!grab.go && Math.abs(d) < 6) return; if (!grab.go) { grab.go = 1; box.setPointerCapture(e.pointerId); box.classList.add('drag'); } scrollTo({ top: Math.max(topY(), Math.min(topY() + 2 * room(), grab.y - d / Math.min(shots[0].offsetWidth * .86, box.clientWidth * .5) * room())), behavior: 'instant' }); });
-  addEventListener('pointerup', e => {
-    if (!grab) return; const g = grab, d = e.clientX - g.x; grab = null; box.classList.remove('drag');
-    if (g.go) show(Math.abs(d) > 50 ? g.from - Math.sign(d) * Math.max(1, Math.round(Math.abs(d) / shots[0].offsetWidth)) : g.from);
-    else { const f = e.target.closest?.('.shots figure'); if (f && !f.classList.contains('on')) show(shots.indexOf(f)); }
-  });
-  addEventListener('pointercancel', () => { grab = null; box.classList.remove('drag'); });
-  $$('#works [data-go]').forEach(b => { b.onclick = () => show(Math.round((scrollY - topY()) / room()) + +b.dataset.go); });
+  const covers = [$('footer')];
+  const top = $('#top'), len = $('#length .back span');
   let last = performance.now(), hud = '';
 
   const measure = () => stage.measure();
@@ -79,17 +70,6 @@ if (stage) {
       if (!cover) setHud('#ffffff', css);
     }
     if (cover) { const c = covers.findIndex(e => e.getBoundingClientRect().top <= 40 && e.getBoundingClientRect().bottom > 40); setHud('#ffffff', '#0c0d0f'); }
-    // фото їдуть по дузі, кожне трохи наближається, коли стає головним
-    const wr = works.getBoundingClientRect();
-    if (wr.top < vh && wr.bottom > 0) {
-      const w = works.querySelector('.shots').clientWidth, size = shots[0].offsetWidth, p = Math.min(1, Math.max(0, -wr.top / Math.max(1, wr.height - vh))) * 2;
-      shots.forEach((f, i) => {
-        const d = i - p, near = d - Math.sign(d) * Math.max(0, Math.min(.18, Math.abs(d))), k = Math.min(1.5, Math.abs(near)), sway = still ? 0 : Math.sin(now / 1700 + i * 2);
-        f.style.transform = `translateX(${near * Math.min(size * .86, w * .5)}px) translateZ(${-k * 260}px) rotateY(${-near * 34 + sway * 1.2}deg)`;
-        f.style.zIndex = 10 - Math.round(k * 4); f.style.opacity = 1 - Math.max(0, k - .55) * .75; f.classList.toggle('on', k < .3);
-        f.querySelector('img').style.transform = `scale(${1 + k * .14}) translateX(${near * 5}%)`;
-      });
-    }
     top.classList.toggle('solid', !!cover);
     for (const f of films) {
       const r = f.el.getBoundingClientRect();
@@ -99,6 +79,8 @@ if (stage) {
       if (f.el.id === 'length') {
         const m = .1 + 2.9 * Math.pow(Math.min(1, Math.max(0, p / .56)), 1.35);
         meters.textContent = m.toFixed(1).replace('.', ',') + ' м'; meters.style.opacity = Math.max(0, Math.min(1, (.66 - p) * 14));
+        // заголовок іде вгору, у рядок меню, щоб кабелі зайняли весь екран
+        const up = p > .67; if (up !== len.classList.contains('up')) { const l = $('.logo').getBoundingClientRect(); if (up) { len.style.setProperty('--dy', (l.top + l.height / 2 - len.offsetTop - len.offsetHeight / 2) + 'px'); len.style.setProperty('--dx', (innerWidth / 2 - len.offsetLeft - len.offsetWidth / 2) + 'px'); } len.classList.toggle('up', up); };
       }
     }
   }

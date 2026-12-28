@@ -34,18 +34,18 @@ function station() {
   const ring = basic(0xffffff); add(g, slab(3.2, 3, .5, .4, phys({ color: 0x16181b, roughness: .4 }), .08), ...HOLD); add(g, mesh(new THREE.TorusGeometry(1.2, .08, 14, 72), ring), HOLD[0], HOLD[1], .52); add(g, mesh(new THREE.CircleGeometry(1.1, 48), basic(0x020203)), HOLD[0], HOLD[1], .51);
   const gland = lathe([[0, 0], [.62, 0], [.62, .3], [.42, .5], [.42, .9], [0, .9]], dark, 32); gland.rotation.z = -Math.PI / 2; add(g, gland, W / 2 - .05, 3, -1.9);
   let last = -1, lp = -1;
-  g.live = (time, on, pct, col) => {
+  g.live = (time, on, pct, col, sent = 0) => {
     flow.uniforms.t.value = time * .55; flow.uniforms.on.value = on; flow.uniforms.c.value.copy(col); ring.color.set(0xffffff).lerp(_c.copy(col).multiplyScalar(1.4), on * .5);
-    if (last >= 0 && time - last < .055 && time >= last && Math.abs(pct - lp) < 3) return; last = time; lp = pct;
+    if (last >= 0 && time - last < .055 && time >= last && Math.abs(sent - lp) < 3) return; last = time; lp = sent;
     const w = 480, h = 640, A = '#b6ff2e', k = .5 + .5 * Math.sin(time * 4); x.fillStyle = '#05080a'; x.fillRect(0, 0, w, h);
     const gl = x.createRadialGradient(w / 2, 330, 20, w / 2, 330, 330); gl.addColorStop(0, `rgba(132,255,40,${.1 + .16 * on})`); gl.addColorStop(1, 'rgba(132,255,40,0)'); x.fillStyle = gl; x.fillRect(0, 0, w, h);
-    x.textAlign = 'left'; x.fillStyle = '#eef3f0'; x.font = '500 46px ' + FONT; x.fillText('150 kW', 36, 72); x.textAlign = 'right'; x.fillStyle = '#93a09a'; x.font = '400 40px ' + FONT; x.fillText('0:' + String(Math.max(3, Math.round((100 - pct) * .42))).padStart(2, '0'), w - 36, 70);
+    x.textAlign = 'left'; x.fillStyle = '#eef3f0'; x.font = '500 46px ' + FONT; x.fillText('150 kW', 36, 72); x.textAlign = 'right'; x.fillStyle = '#93a09a'; x.font = '400 40px ' + FONT; x.fillText(sent.toFixed(1).replace('.', ',') + ' kWh', w - 36, 70);
     // батарея з рідким зарядом
-    const X = 120, Y = 128, BW = 240, BH = 330; x.fillStyle = '#26302b'; x.beginPath(); x.roundRect(X + 80, Y - 20, 80, 24, 8); x.fill(); x.lineWidth = 9; x.strokeStyle = on > .5 ? A : '#59655e'; x.globalAlpha = on > .5 ? .65 + .35 * k : 1; x.beginPath(); x.roundRect(X, Y, BW, BH, 34); x.stroke(); x.globalAlpha = 1;
+    const X = 120, Y = 128, BW = 240, BH = 330; x.fillStyle = '#26302b'; x.beginPath(); x.roundRect(X + 80, Y - 20, 80, 24, 8); x.fill(); x.lineWidth = 9; x.strokeStyle = A; x.globalAlpha = on > .5 ? .65 + .35 * k : .8; x.beginPath(); x.roundRect(X, Y, BW, BH, 34); x.stroke(); x.globalAlpha = 1;
     x.save(); x.beginPath(); x.roundRect(X + 13, Y + 13, BW - 26, BH - 26, 24); x.clip();
     for (const [o, a, sp] of [[8, .4, 1.6], [0, 1, 2.3]]) { const top = Y + BH - 13 - (BH - 26) * pct / 100; x.globalAlpha = a; const f = x.createLinearGradient(0, top, 0, Y + BH); f.addColorStop(0, '#c6ff4a'); f.addColorStop(1, '#2fae1c'); x.fillStyle = f; x.beginPath(); x.moveTo(X, Y + BH); for (let i = 0; i <= BW; i += 8) x.lineTo(X + i, top - o + Math.sin(i * .035 + time * sp + o) * (3 + 5 * on)); x.lineTo(X + BW, Y + BH); x.fill(); }
     x.globalAlpha = 1; if (on > .5) for (let i = 0; i < 12; i++) { const u = (time * (.28 + i % 3 * .1) + i * .37) % 1; x.fillStyle = `rgba(240,255,215,${.75 * (1 - u)})`; x.beginPath(); x.arc(X + 30 + (i * 61) % 180, Y + BH - 20 - u * (BH - 40) * pct / 100, 3 + i % 3 * 1.6, 0, 7); x.fill(); }
-    x.restore(); x.fillStyle = '#0a1204'; x.globalAlpha = on > .5 ? .55 + .45 * k : .35; BOLT(x, 74, w / 2, Y + BH / 2 + 20); x.globalAlpha = 1;
+    x.restore(); x.fillStyle = '#0a1204'; x.globalAlpha = on > .5 ? .55 + .45 * k : .75; BOLT(x, 74, w / 2, Y + BH / 2 + 20); x.globalAlpha = 1;
     x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '600 96px ' + FONT; x.fillText(Math.round(pct) + ' %', w / 2, 556);
     for (let i = 0; i < 14; i++) { const u = on > .5 ? Math.pow(Math.max(0, Math.sin(time * 3.4 - i * .5)), 3) : 0; x.fillStyle = `rgba(182,255,46,${.16 + .84 * u})`; x.beginPath(); x.roundRect(36 + i * 29.3, 592, 22, 18, 5); x.fill(); }
     tex.needsUpdate = true;
@@ -86,9 +86,19 @@ export function car(M) {
   // підлога і м'яка тінь
   const sh = mesh(new THREE.PlaneGeometry(76, 44), draw(256, 128, (x, w, h) => { const r = x.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(0,0,0,.95)'); r.addColorStop(.6, 'rgba(0,0,0,.75)'); r.addColorStop(1, 'rgba(0,0,0,0)'); x.setTransform(1, 0, 0, .5, 0, 32); x.fillStyle = r; x.fillRect(0, -64, w, h * 2); }, { transparent: true, depthWrite: false }));
   sh.rotation.x = -Math.PI / 2; add(g, sh, 3, .03, 0);
+  // індикатор над машиною: майже порожня батарея мигає червоним, під час заряджання наповнюється
+  const hc = document.createElement('canvas'); hc.width = 640; hc.height = 260; const ht = new THREE.CanvasTexture(hc); ht.colorSpace = THREE.SRGBColorSpace; ht.anisotropy = 8; const hx = hc.getContext('2d');
+  const hud = mesh(new THREE.PlaneGeometry(13.5, 5.5), new THREE.MeshBasicMaterial({ map: ht, transparent: true, toneMapped: false, depthWrite: false })); g.add(hud); let was = '';
+  hud.live = (time, pct, on) => {
+    const low = pct < 25, beat = low ? .5 + .5 * Math.cos(time * 5.2) : on > .5 ? .75 + .25 * Math.sin(time * 4) : 1, key = Math.round(pct) + '|' + Math.round(beat * 12); if (key === was) return; was = key;
+    const x = hx, c = low ? '#ff3b2f' : pct < 60 ? '#ffc814' : '#9be82a'; x.clearRect(0, 0, 640, 260); x.shadowColor = c; x.shadowBlur = 26 * beat; x.globalAlpha = low ? .3 + .7 * beat : 1;
+    x.lineWidth = 11; x.strokeStyle = c; x.beginPath(); x.roundRect(40, 60, 290, 140, 30); x.stroke(); x.fillStyle = c; x.beginPath(); x.roundRect(340, 104, 18, 52, 8); x.fill();
+    const w = Math.max(24, 258 * pct / 100); x.beginPath(); x.roundRect(56, 76, w, 108, 16); x.fill(); x.shadowBlur = 0; if (on > .5) { x.fillStyle = '#0a1204'; BOLT(x, 40, 185, 130); }
+    x.globalAlpha = 1; x.fillStyle = '#fff'; x.font = '600 96px ' + FONT; x.textBaseline = 'middle'; x.fillText(Math.round(pct) + '%', 392, 136); ht.needsUpdate = true;
+  };
   const post = station(); post.position.set(...POST); const all = new THREE.Group(); all.add(g, post);
   all.traverse(o => { if (o.isMesh && !o.material.isMeshBasicMaterial && !o.material.isShaderMaterial) o.castShadow = o.receiveShadow = true; });
-  return Object.assign(all, { auto: g, post, port: hit.p, ring, line, n: hit.n, wheels });
+  return Object.assign(all, { auto: g, post, hud, port: hit.p, ring, line, n: hit.n, wheels });
 }
 // місце порту на борту (уздовж машини, висота) і стійки
 export const PORT = [-21.4, 10.4], POST = [-49.9, 0, 11.4];

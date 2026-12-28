@@ -64,7 +64,7 @@ const GLSL = /* glsl */ `
 `;
 
 export class Cable {
-  constructor(lite, seg = lite ? 900 : 1100, rad = lite ? 12 : 16) {
+  constructor(lite, seg = lite ? 1500 : 2300, rad = lite ? 8 : 12) {
     const P = new Float32Array(4 * (seg + 1) * (rad + 1) * 3), I = [];
     let i = 0;
     for (let k = 0; k < 4; k++) for (let s = 0; s <= seg; s++) for (let r = 0; r <= rad; r++) {
@@ -135,8 +135,7 @@ export class Cable {
   }
 
   // Осьова лінія через 12 точок, рівномірно за довжиною, з рамкою без скручування.
-  // slip — яку частку шляху кабель уже проїхав уперед власним слідом, за кінець він тягнеться по прямій
-  update(pts = this.pts, slip = 0) {
+  update(pts = this.pts) {
     const { raw, cum, data } = this, n = pts.length - 1, M = raw.length;
     let L = 0;
     for (let i = 0; i < M; i++) {
@@ -150,15 +149,13 @@ export class Cable {
       if (i) L += raw[i].distanceTo(raw[i - 1]);
       cum[i] = L;
     }
-    if (slip) slip *= L + 75;
     for (let i = 0; i < 12; i++) this.u.uKn.value[i] = cum[Math.round(i / n * (M - 1))] / L;
     const p = new THREE.Vector3(), q = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3(), z = new THREE.Vector3(0, 0, 1);
     let j = 0;
     for (let i = 0; i < SPINE; i++) {
-      const g = i / (SPINE - 1) * L + slip;
+      const g = i / (SPINE - 1) * L;
       while (j < M - 2 && cum[j + 1] < g) j++;
-      if (g > L && slip) p.subVectors(raw[M - 1], raw[M - 4]).normalize().multiplyScalar(g - L).add(raw[M - 1]);
-      else p.lerpVectors(raw[j], raw[j + 1], (g - cum[j]) / Math.max(1e-6, cum[j + 1] - cum[j]));
+      p.lerpVectors(raw[j], raw[j + 1], (g - cum[j]) / Math.max(1e-6, cum[j + 1] - cum[j]));
       data.set([p.x, p.y, p.z, 0], i * 4);
     }
     const at = (i, v) => v.fromArray(data, i * 4);

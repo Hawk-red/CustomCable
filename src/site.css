@@ -25,7 +25,7 @@ nav{display:flex;gap:8px;align-items:center}
 
 /* Сцени. Заголовок лежить під полотном, тож кабель проходить поверх літер */
 .film{position:relative;height:var(--h,220vh)}
-#hero{--h:480vh}#plugs{--h:1000vh}#desk{--h:170vh}#keys{--h:240vh}#colors{--h:270vh}#length{--h:440vh}
+#hero{--h:480vh}#plugs{--h:1000vh}#desk{--h:220vh}#keys{--h:320vh}#colors{--h:270vh}#length{--h:420vh}
 .back,.front{position:sticky;top:0;height:100vh;height:100svh;padding:88px var(--pad) clamp(24px,5svh,56px)}
 .back{z-index:1;font:var(--h1);letter-spacing:-.045em;text-wrap:balance}
 .front{z-index:3;margin-top:-100vh;margin-top:-100svh;display:flex;align-items:flex-end;pointer-events:none}
@@ -42,16 +42,16 @@ nav{display:flex;gap:8px;align-items:center}
 .nogl{display:none}
 
 /* Справжні фото */
-#works{position:relative;z-index:4;height:300vh;background:var(--black)}
-.stick{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:flex;flex-direction:column;padding:88px 0 24px;background:radial-gradient(70% 60% at 50% 58%,#26292e,var(--black))}
+#works{position:relative;z-index:4;padding:110px var(--pad) clamp(60px,10vh,120px);min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center}
 #works h2,#maker h2{font:500 clamp(38px,5.4vw,88px)/1 "Geo",sans-serif;letter-spacing:-.045em}
-#works h2{padding:0 var(--pad)}
-.shots{flex:1;position:relative;perspective:1500px;margin-top:12px}
-.shots{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}.shots.drag{cursor:grabbing}.turn{display:flex;justify-content:center;gap:28px}.turn .nav{width:52px;height:44px}.shots figure{position:absolute;top:0;bottom:0;left:50%;width:min(76vw,64svh,720px);margin-left:calc(min(76vw,64svh,720px)/-2);display:flex;flex-direction:column;justify-content:center;gap:16px;will-change:transform}
-.ph{aspect-ratio:1;max-height:calc(100% - 76px);overflow:hidden;border-radius:6px;box-shadow:0 40px 80px -20px #000}
-.ph img{width:100%;height:100%;object-fit:cover;will-change:transform}
-figcaption .btn{white-space:nowrap;flex:none}figcaption{white-space:nowrap;display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:clamp(18px,1.6vw,24px);font-weight:500;letter-spacing:-.02em;opacity:0;visibility:hidden;transition:opacity .3s}
-.on figcaption{opacity:1;visibility:visible}
+#works h2{opacity:0;transition:opacity .7s}#works h2.seen{opacity:1}.shots figure{margin:0;min-width:0}.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2vw,32px);margin-top:clamp(24px,4vh,48px)}
+.ph{aspect-ratio:1;overflow:hidden;border-radius:6px;clip-path:inset(100% 0 0 round 6px);transition:clip-path 1.1s cubic-bezier(.2,.7,.1,1)}
+.ph img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.35) translateY(12%);transition:transform 1.5s cubic-bezier(.2,.7,.1,1)}
+.seen .ph{clip-path:inset(0 round 6px)}.seen .ph img{transform:none}
+figcaption{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:16px;white-space:nowrap;font-size:clamp(16px,1.35vw,22px);font-weight:500;letter-spacing:-.02em;opacity:0;transition:opacity .6s .7s}.seen figcaption{opacity:1}figcaption .btn{flex:none;padding:0 18px}
+.shots figure:nth-child(2) :is(.ph,.ph img){transition-delay:.14s}.shots figure:nth-child(3) :is(.ph,.ph img){transition-delay:.28s}
+@media(hover:hover){.seen .ph:hover img{transform:scale(1.06);transition-duration:.7s;transition-delay:0s}}
+#length .back span{transition:transform .7s cubic-bezier(.3,.7,.1,1),opacity .4s;width:max-content}#length .back .up{transform:translate(var(--dx),var(--dy))}
 #dice,.link{background:none;border:0;padding:0;min-height:44px;color:var(--ink);text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}
 
 /* Конструктор */
@@ -116,11 +116,14 @@ footer{position:relative;z-index:4;background:var(--black);display:flex;flex-wra
   .plate{padding:8px 16px}
   .nav,.reel{height:80px}.reel img{height:54px}.end{grid-template-columns:28px 1fr 28px}
   figcaption{font-size:17px;gap:10px}figcaption .btn{padding:0 14px;font-size:15px}
+  .shots{grid-template-columns:repeat(3,78vw);overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--pad);margin-inline:calc(var(--pad)*-1);padding-inline:var(--pad);scrollbar-width:none}.shots::-webkit-scrollbar{display:none}.shots figure{scroll-snap-align:start}
+  #length .back .up{transform:none;opacity:0}
 }
 @media(max-width:480px){.palette{gap:4px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 .no-gl #stage{display:none}.no-gl .film:not(#hero){height:auto}.no-gl .film:not(#hero) .back,.no-gl .film:not(#hero) .front{position:relative;height:auto;margin:0}.no-gl .beat{grid-area:auto;opacity:1}.no-gl .nogl{display:block;position:absolute;right:0;top:0;width:50vw;height:100vh;object-fit:cover;z-index:0;filter:brightness(.5)}
-.no-gl .beat{pointer-events:auto}.no-gl .beat a{visibility:visible!important}.no-gl #works{height:auto}.no-gl .stick{position:static;height:auto}.no-gl .shots{display:grid;gap:24px;padding:0 var(--pad);grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.no-gl .shots figure{position:static;width:auto;margin:0}.no-gl figcaption{opacity:1;visibility:visible}
+.no-gl .beat{pointer-events:auto}.no-gl .beat a{visibility:visible!important}
 .no-gl #hero{height:100vh}.no-gl h1 .beat+.beat{display:none}
-footer small{flex-basis:100%;color:#7d838a;font-size:12px;padding-bottom:6px}footer small a{display:inline;min-height:0}
 @media(min-width:821px) and (min-aspect-ratio:85/100){#hero .copy{display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:28px;max-width:none}#hero .copy p{margin:0;max-width:none}}
+footer svg{width:22px;height:22px;margin-right:10px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}.insta svg{stroke:url(#ig)}.insta span{background:linear-gradient(75deg,#ffb13d,#ff4b4b 32%,#d62f9a 64%,#8a4cf5);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:600}
+footer small{flex-basis:100%;color:#a3a9b0;font-size:14px;padding:4px 0 8px;display:flex;gap:18px}footer small a{display:inline;min-height:0;color:#7d838a}

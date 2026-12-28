@@ -24,7 +24,7 @@ function picker(box, letter, onPick) {
 export function initShop(onChange) {
   let T = STR.uk, L = 'uk', active = 0;
   const okItem = i => i && okPair(i.a, i.b) && i.len >= LEN.min && i.len <= LEN.max && Array.isArray(i.colors) && i.colors.length === 4 && i.colors.every(c => WIRE[c]) && i.qty > 0;
-  const cfg = { a: 'usbc', b: 'lightning', shell: 'white', len: 1, colors: ['white', 'white', 'blue', 'blue'] };
+  const cfg = { a: 'usbc', b: 'lightning', shell: 'black', len: 1, colors: ['white', 'white', 'blue', 'blue'] };
   let bag = (store.get('cc-bag2') || []).filter?.(okItem).map(i => ({ ...i, shell: WIRE[i.shell] ? i.shell : 'black' })) || [];
 
   const meters = n => n.toFixed(1).replace('.', ',') + '\u00a0' + T.m;

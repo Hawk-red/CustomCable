@@ -115,7 +115,7 @@ export class Stage {
     const rim = new THREE.DirectionalLight(0xbfd2ff, 1.1); rim.position.set(14, 6, 5); sc.add(rim);
     sc.add(...this.bare, this.desk, this.keys, this.car, this.five);
 
-    this.user = { col: two('white', 'blue'), a: 'usbc', b: 'lightning', len: 1, shell: SHELL.white };
+    this.user = { col: two('white', 'blue'), a: 'usbc', b: 'lightning', len: 1, shell: SHELL.black };
     this.uShell = new THREE.Color(SHELL.black);
     this.ends = [0, 1].map(i => ({ cur: this.user[i ? 'b' : 'a'], prev: this.user[i ? 'b' : 'a'], t: 1 }));
     this.uCol = this.user.col.map(c => new THREE.Color(c)); this.uLen = 1;

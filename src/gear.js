@@ -32,9 +32,6 @@ export function mixer() {
   const g = new THREE.Group(), W = 34, H = 20;
   const top = phys({ color: 0x0d0e10, metalness: .35, roughness: .5 }), gloss = phys({ color: 0x08090a, roughness: .5, metalness: .2 });
   g.add(slab(W, H, 1.6, .35, top, 0, 0, -.8), slab(W + .3, H + .3, .5, .2, alu, 0, 0, -1.35), slab(9.4, H - .6, .14, .06, gloss, 0, 0, .02));
-  // задня панель: сюди входить кабель
-  g.add(slab(9.6, 1.5, .3, .8, phys({ color: 0x1b1d21, metalness: .6, roughness: .4 }), 7.4, H / 2 + .35, -.95));
-  for (const [x, c] of [[4.4, 0xd6231f], [6, 0xf0f1f3], [8.2, 0xd6231f], [9.8, 0xf0f1f3]]) { const o = new THREE.Group(); o.add(new THREE.Mesh(lathe([[0, 0], [.54, 0], [.54, .16], [.46, .22], [.46, .4], [.3, .4], [.3, .05]], 40), phys({ color: c, roughness: .4 })), new THREE.Mesh(lathe([[.3, .05], [.3, .55], [.21, .55], [.21, .05]], 40), phys({ color: 0xd9a441, metalness: 1, roughness: .25 }))); o.position.set(x, H / 2 + 1.1, -.55); g.add(o); }
   const print = [], knobs = [], marks = [], rings = [], leds = [], slots = [], caps = [], lines = [], pads = [], small = [];
   const txt = (s, x, y, k = .26, c = '#aeb3b9') => print.push([s, x, y, k, c]);
   const knob = (x, y, i, n) => { const a = (rnd(i) - .5) * 3.4; knobs.push([x, y, .08, a]); marks.push([x + Math.sin(-a) * .3, y + Math.cos(a) * .3, .748, a]); rings.push([x, y, .09]); if (n) txt(n, x, y - .82, .22); };

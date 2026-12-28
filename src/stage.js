@@ -30,8 +30,8 @@ const BASE = { front: 2, swing: 0, gap: .8, sh: [0, 0], fov: 30, desk: 0, keys: 
 const lerp = (a, b, t) => a + (b - a) * t;
 const DARK = '#0c0d0f', GREY = '#1b1d20';
 const two = (a, b) => [W[a], W[a], W[b], W[b]];
-// кабель входить у задню панель пульта і йде вгору за кадр
-const DESKIN = [[4.4, 13.45, -.9], [4.4, 15.6, -.9], [4.6, 17.8, -.4], [5.6, 20, .3], [7.8, 21.6, .8], [10.4, 21.8, .9], [12.8, 20.8, .7], [15.4, 20, .5], [18.6, 20.6, .3], [22.4, 22.4, 0], [27, 24, 0], [32, 25, 0]];
+// кабель входить просто в торець пульта, контакти сховані всередині і йде вгору за кадр
+const DESKIN = [[4.4, 11.8, -1.15], [4.4, 14, -1.15], [4.6, 16.4, -.6], [5.6, 18.9, .2], [7.8, 20.9, .8], [10.4, 21.8, .9], [12.8, 20.8, .7], [15.4, 20, .5], [18.6, 20.6, .3], [22.4, 22.4, 0], [27, 24, 0], [32, 25, 0]];
 const PLUGKEY = [[-2, 8.72, -1.35], [-2, 10.2, -1.32], [-1.8, 12.4, -.7], [-.6, 14.6, 0], [1.8, 16, .3], [4.2, 15.6, .3], [5.6, 13.9, .3], [7.6, 12.8, .3], [10.4, 13.4, .2], [14, 15.4, 0], [18, 17, 0], [22, 18, 0]];
 // десять кабелів від найкоротшого до найдовшого: [метри, жили, жили, роз'єми, колір роз'ємів]. Поєднання кольорів — зі словника Сандзо Вади
 const LAST = .6;
@@ -71,9 +71,10 @@ export const FRAMES = [
     return { s: 'length', a: a * LAST, pc: { 0: 'white', .1: 'orange', .2: 'yellow', .42: 'red', .64: 'lime' }[a] ?? 'orange', cp, tall: cp.map(([x, y, z]) => [-y, x * .92, z]), cam: [0, -1 - 4 * g, d], tg: [0, 0, 0], sh: [.38 + .03 * g, 0], m: { sh: [0, -.2], z: 2.45 - .6 * g }, bg, col, multi, pa: 'usbc', pb: 'usba' };
   }),
   // змійка піднімається, як завіса, а знизу одна за одною викочуються десять довжин; далі вони котяться геть, і на тому самому тлі з'являються фото
-  ...[['length', .65, 0, 0], ['length', .75, .3, 22], ['length', .92, 1, 60], ['length', 1, 1, 60], ['works', 0, 0, 60], ['works', 1, 0, 60]].map(([s, a, five, up], i) => { const cp = SNAKE(1).map(([x, y, z]) => [x, y + up, z]), T = i ? [0, -5, TENZ] : [0, -5, 37];
-    return { s, a, five, gone: i > 1 ? 1 : 0, pc: 'orange', cp, tall: SNAKE(1).map(([x, y, z]) => [-y, x * .92 + up * 1.6, z]), cam: T, tg: [0, 0, 0], sh: i ? [0, 0] : [.41, 0], m: i ? { sh: [0, 0], z: 2.02 } : { sh: [0, -.2], z: 1.85 }, bg: i ? GREY : DARK, col: two('white', 'black'), multi: 1.02, pa: 'usbc', pb: 'usba' }; }),
-  { s: 'build', a: 0, pre: 1, cut: 1, pc: 'user', cp: HORSE, cam: [0, -2, 30], tg: [0, 1.3, .6], sh: [-.42, -.07], m: { sh: [.2, .63], z: 3.3 }, bg: GREY, col: 'user', pa: 'user', pb: 'user' },
+  ...[['length', .65, 0, 0], ['length', .75, .3, 22], ['length', .92, 1, 60], ['length', 1, 1, 60], ['works', 0, 0, 60], ['works', 1, 0, 60], ['works', 1, 0, 60, .3]].map(([s, a, five, up, pre], i) => { const cp = SNAKE(1).map(([x, y, z]) => [x, y + up, z]), T = i ? [0, -5, TENZ] : [0, -5, 37];
+    return { s, a, five, ...(pre && { at: 'build', pre }), gone: i > 1 ? 1 : 0, pc: 'orange', cp, tall: SNAKE(1).map(([x, y, z]) => [-y, x * .92 + up * 1.6, z]), cam: T, tg: [0, 0, 0], sh: i ? [0, 0] : [.41, 0], m: i ? { sh: [0, 0], z: 2.02 } : { sh: [0, -.2], z: 1.85 }, bg: i ? GREY : DARK, col: two('white', 'black'), multi: 1.02, pa: 'usbc', pb: 'usba' }; }),
+  // кабель конструктора заходить тільки тоді, коли фото вже піднялися вище за нього
+  { s: 'build', a: 0, pre: .02, cut: 1, pc: 'user', cp: HORSE, cam: [0, -2, 30], tg: [0, 1.3, .6], sh: [-.42, -.07], m: { sh: [.2, .63], z: 3.3 }, bg: GREY, col: 'user', pa: 'user', pb: 'user' },
 ];
 // кольори рядів у фіналі сцени з довжиною
 const ROWS = [['white', 'red'], ['black', 'yellow'], ['white', 'blue'], ['orange', 'black'], ['cyan', 'white'], ['violet', 'pink'], ['lime', 'black'], ['red', 'yellow'], ['white', 'black'], ['blue', 'cyan'], ['pink', 'white']];
@@ -178,8 +179,8 @@ export class Stage {
   measure() {
     const vh = innerHeight;
     this.marks = FRAMES.map(f => {
-      const e = document.getElementById(f.s), r = e.getBoundingClientRect(), top = r.top + scrollY;
-      return f.pre ? top - vh : top + f.a * Math.max(0, r.height - vh);
+      const e = document.getElementById(f.at ?? f.s), r = e.getBoundingClientRect(), top = r.top + scrollY;
+      return f.pre ? top - vh * f.pre : top + f.a * Math.max(0, r.height - vh);
     });
   }
 
@@ -200,7 +201,7 @@ export class Stage {
     const grow = (f, j, c) => this.tall && f.tall ? f.tall[j][c] : f.s === 'build' ? f.cp[j][c] * (c < 2 ? .8 + .25 * this.uLen / 3 : 1) : f.cp[j][c];
     for (let j = 0; j < 12; j++) for (let c = 0; c < 3; c++) S.cp[j][c] = lerp(grow(A, j, c), grow(B, j, c), t);
     // різка зміна сцени: старий кабель іде ліворуч, новий заходить праворуч, без перетікання одного в інший
-    if (B.cut) { const q = t < .5, F = q ? A : B, v = B.cut === 'y' && !q ? 1 : 0, dx = q ? -Math.pow(t * 2, 2) * 46 : Math.pow(2 - 2 * t, 2) * (v ? 26 : 46); for (let j = 0; j < 12; j++) for (let c = 0; c < 3; c++) S.cp[j][c] = grow(F, j, c) + (c === v ? dx : 0); S.gone = q ? A.gone ?? 0 : 0; S.multi = F.multi ?? 0; if (t <= .97) S.swap = S.swap.map(([a, b]) => q ? [a, a, 0] : [b, b, 0]); }
+    if (B.cut) { const q = t < .5, F = q ? A : B, v = B.cut === 'y' && !q ? 1 : 0, dx = q ? -Math.pow(t * 2, 2) * 46 : Math.pow(2 - 2 * t, 2) * (v ? 26 : B.s === 'build' && !this.tall ? -46 : 46); for (let j = 0; j < 12; j++) for (let c = 0; c < 3; c++) S.cp[j][c] = grow(F, j, c) + (c === v ? dx : 0); S.gone = q ? A.gone ?? 0 : 0; S.multi = F.multi ?? 0; if (t <= .97) S.swap = S.swap.map(([a, b]) => q ? [a, a, 0] : [b, b, 0]); }
     for (let c = 0; c < 3; c++) { S.cam[c] = lerp(A.cam[c], B.cam[c], t); S.tg[c] = lerp(A.tg[c], B.tg[c], t); }
     const sh = f => this.tall ? f.m.sh : f.sh, z = f => this.tall ? f.m.z : Math.max(1, 1.7 * this.h / this.w);
     S.sh[0] = lerp(sh(A)[0], sh(B)[0], t); S.sh[1] = lerp(sh(A)[1], sh(B)[1], t); S.z = lerp(z(A), z(B) * (B.s === 'build' ? (this.tall ? .3 + .7 * this.uZoom : this.uZoom) : 1), t);

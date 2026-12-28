@@ -138,7 +138,12 @@ function speaker() {
   for (const s of [-1, 1]) for (const y of [-5.35, 5.35]) { const b = mesh(new THREE.CylinderGeometry(.14, .14, .08, 6), ringM); b.rotation.x = Math.PI / 2; add(g, b, s * 3, y, 3.42); }
   add(g, slab(3.6, .5, .24, .06, phys({ color: 0x020203, roughness: .9 }), .02), 0, -5.15, 3.38);
   // кабель входить ззаду, динамік і кільце беруть його колір
-  return { g, sock: { p: V(-2.9, -2.6, -3.62), d: V(.72, 0, .69).normalize(), u: V(0, 1, 0) }, live(on, S, t) { const b = on * (.45 + .55 * Math.pow(.5 + .5 * Math.sin(t * 6.5), 2)); /* дрібне часте тремтіння, як від басу */ wf.position.y = b * (.11 * Math.sin(t * 88) + .04 * Math.sin(t * 131)); tw.position.y = b * .018 * Math.sin(t * 157); copper.color.setHex(0xc8764a).lerp(S.col[2], on); halo.color.setHex(0x2a2d32).lerp(S.col[2], on); } };
+  let lvl = 0, hit = -9, next = -9;
+  return { g, sock: { p: V(-2.9, -2.6, -3.62), d: V(.72, 0, .69).normalize(), u: V(0, 1, 0) }, live(on, S, t) { 
+    // удари трьох сил — сильний, середній, слабкий — у випадковому порядку і з різними паузами, як у музиці
+    if (t >= next || t < hit - 1) { const r = Math.random; lvl = (lvl + 1 + (r() < .5)) % 3; hit = t; next = t + [.27, .27, .4, .54][Math.floor(r() * 4)]; }
+    const e = t - hit, b = on * [1, .55, .24][lvl] * Math.min(1, e / .03) * Math.exp(-e * 5.5);
+    wf.position.y = b * (.17 * Math.cos(e * 44) + .04 * Math.sin(e * 66)); tw.position.y = b * .025 * Math.sin(e * 78); copper.color.setHex(0xc8764a).lerp(S.col[2], on); halo.color.setHex(0x2a2d32).lerp(S.col[2], on); } };
 }
 const glare = () => phys({ color: 0x000000, roughness: .08, metalness: 0, transparent: true, opacity: .1, clearcoat: 1, depthWrite: false });
 function tv() {

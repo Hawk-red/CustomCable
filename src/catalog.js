@@ -15,7 +15,7 @@ export const PLUGS = {
 };
 // що ставимо на другий кінець, коли вибраний роз'єм не поєднується з тим, що там стояв
 export const MATE = { usbc: 'lightning', lightning: 'usbc', usba: 'usbc', hdmi: 'hdmi', mini: 'mini', jack: 'jack', rca: 'rca', xlrm: 'xlrf', xlrf: 'xlrm' };
-export const pairs = a => Object.keys(PLUGS).filter(b => PLUGS[b].kind === PLUGS[a].kind && !(a === b && ['xlrm', 'xlrf', 'usba', 'lightning'].includes(a)));
+export const pairs = a => Object.keys(PLUGS).filter(b => PLUGS[b].kind === PLUGS[a].kind && !(a === b && ['xlrm', 'xlrf', 'lightning'].includes(a)));
 export const okPair = (a, b) => Object.hasOwn(PLUGS, a) && Object.hasOwn(PLUGS, b) && pairs(a).includes(b);
 export const LEN = { min: .1, max: 3, step: .1 };
 // Ціна залежить тільки від довжини: від 400 ₴ за найкоротший до 800 ₴ за три метри

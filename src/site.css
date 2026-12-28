@@ -19,9 +19,9 @@ header.solid{background:var(--hudbg)}
 header::before{content:"";position:absolute;inset:0 0 -26px;z-index:-1;background:linear-gradient(var(--bg) 62%,#0000);opacity:0;transition:opacity .2s}header.past::before{opacity:1}
 header>*{pointer-events:auto}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.logo{font:700 23px/1 "Geo",sans-serif;letter-spacing:-.02em;text-decoration:none}.logo i{font-style:normal}
+.logo{font:700 23px/1 "Geo",sans-serif;letter-spacing:-.02em;text-decoration:none}.logo i,.ua{font-style:normal}.ua{color:#3f93f5}.ua+.ua{color:#ffd500}
 nav{display:flex;gap:8px;align-items:center}
-#lang,.bag{color:inherit;display:flex;align-items:center;gap:4px;min-height:44px;padding:0 12px;border:0;background:none;text-decoration:none;font-weight:500;font-size:16px}
+#lang{gap:0!important}#lang,.bag{color:inherit;display:flex;align-items:center;gap:4px;min-height:44px;padding:0 12px;border:0;background:none;text-decoration:none;font-weight:500;font-size:16px}
 .bag{position:relative;padding:0 6px;margin-right:-6px}.bag svg{width:36px;height:36px;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .bag svg{stroke:var(--hud);stroke-width:2.2}.bag .t{stroke-width:1.3}.bag circle{fill:var(--hud);stroke:none}
 .bag b{min-width:24px;height:24px;border-radius:4px;display:grid;place-items:center;background:var(--hud);color:var(--hudbg,#ffc400);font-size:14px;font-weight:600;padding:0 6px;transition:background .3s}

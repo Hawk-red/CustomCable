@@ -18,19 +18,21 @@ function setLang(l) {
   const D = l === 'ru' ? RU : UK;
   $$('[data-i]').forEach(e => { e.innerHTML = D[e.dataset.i]; });
   $$('[data-alt-ru]').forEach(e => { e.alt = l === 'ru' ? e.dataset.altRu : e.dataset.altUk; });
-  const b = $('#lang'); b.textContent = l === 'ru' ? 'UA' : 'RU'; b.lang = l === 'ru' ? 'uk' : 'ru';
+  const b = $('#lang'); b.innerHTML = l === 'ru' ? '<i class="ua">U</i><i class="ua">A</i>' : 'RU'; b.lang = l === 'ru' ? 'uk' : 'ru';
   b.setAttribute('aria-label', l === 'ru' ? 'Перейти на українську' : 'Перейти на русский');
   try { localStorage.setItem('cc-lang', l); } catch {}
   shop?.relang(l);
 }
 
-/* ---------- логотип: дві літери C щоразу в новій парі кольорів ---------- */
+/* ---------- логотип: щоразу нові три кольори, решта літер біла ---------- */
 function paintLogo() {
   let was = -1, i; try { was = +(localStorage.getItem('cc-logo') ?? -1); } catch {}
   do i = Math.floor(Math.random() * LOGO.length); while (i === was);
   try { localStorage.setItem('cc-logo', i); } catch {}
-  const [a, b] = LOGO[i].split(' ');
-  $$('.logo').forEach(l => { l.innerHTML = `<i style="color:#${a}">C</i>ustom<i style="color:#${b}">C</i>able`; });
+  const c = LOGO[i].split(' ').map(h => [Math.random(), h]).sort((p, q) => p[0] - q[0]);
+  // кольорова через білу, як жили в плетінні: шість літер у трьох кольорах, п'ять білих
+  const word = [...'CustomCable'].map((l, n) => n % 2 ? l : `<i style="color:#${c[n / 2 % 3][1]}">${l}</i>`).join('');
+  $$('.logo').forEach(l => { l.innerHTML = word; });
 }
 paintLogo(); $('header .logo').addEventListener('click', paintLogo);
 

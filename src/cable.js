@@ -89,7 +89,7 @@ export class Cable {
     const U = this.u = {
       uSpine: { value: this.spine }, uBraid: { value: tex(tb, SAMPLES, 4) },
       uLen: { value: 1 }, uFront: { value: 2 }, uGap: { value: .8 }, uSwing: { value: 0 },
-      uTime: { value: 0 }, uMulti: { value: 0 }, uKn: { value: new Float32Array(12) }, uRow: { value: Array.from({ length: 22 }, () => new THREE.Color()) }, uC: { value: this.colors },
+      uTime: { value: 0 }, uFlow: { value: 0 }, uDir: { value: 1 }, uMulti: { value: 0 }, uKn: { value: new Float32Array(12) }, uRow: { value: Array.from({ length: 22 }, () => new THREE.Color()) }, uC: { value: this.colors },
     };
 
     const patch = (m, fat, frag) => {
@@ -108,7 +108,7 @@ export class Cable {
     this.mat = patch(new THREE.MeshPhysicalMaterial({ roughness: .36, clearcoat: .55, clearcoatRoughness: .22 }), 1, sh => {
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-          uniform vec3 uC[4], uRow[22]; uniform float uMulti, uLen, uKn[12]; varying float vArc, vK, vAxis, vLoose;`)
+          uniform vec3 uC[4], uRow[22]; uniform float uMulti, uLen, uKn[12], uTime, uFlow, uDir; varying float vArc, vK, vAxis, vLoose;`)
         .replace('#include <color_fragment>', `
           int kk = int(vK + .5);
           vec3 wire = kk == 0 ? uC[0] : kk == 1 ? uC[1] : kk == 2 ? uC[2] : uC[3];
@@ -116,6 +116,9 @@ export class Cable {
           if (sN < uMulti) { int q = 0; for (int i = 1; i < 11; i++) if (sN > uKn[i]) q = i; wire = uRow[q * 2 + (kk > 1 ? 1 : 0)]; }
           float cav = mix(smoothstep(.7, 3.5, vAxis), 1., vLoose);
           diffuseColor.rgb = wire * mix(.3, 1., cav);`)
+        .replace('#include <emissivemap_fragment>', `
+          float fl = fract(vArc * .055 * uDir + uTime * .8), pl = pow(1. - abs(fl - .5) * 2., 5.);
+          totalEmissiveRadiance += (uC[2] * 1.1 + .06) * pl * uFlow * cav;`)
         .replace('#include <aomap_fragment>', `
           float aoC = mix(.25, 1., cav);
           reflectedLight.indirectDiffuse *= aoC; reflectedLight.indirectSpecular *= aoC * aoC;
@@ -132,8 +135,9 @@ export class Cable {
   }
 
   // Осьова лінія через 12 точок, рівномірно за довжиною, з рамкою без скручування.
-  update() {
-    const { pts, raw, cum, data } = this, n = pts.length - 1, M = raw.length;
+  // slip — яку частку шляху кабель уже проїхав уперед власним слідом, за кінець він тягнеться по прямій
+  update(pts = this.pts, slip = 0) {
+    const { raw, cum, data } = this, n = pts.length - 1, M = raw.length;
     let L = 0;
     for (let i = 0; i < M; i++) {
       const u = i / (M - 1) * n, j = Math.min(n - 1, Math.floor(u)), t = u - j;
@@ -146,13 +150,15 @@ export class Cable {
       if (i) L += raw[i].distanceTo(raw[i - 1]);
       cum[i] = L;
     }
+    if (slip) slip *= L + 75;
     for (let i = 0; i < 12; i++) this.u.uKn.value[i] = cum[Math.round(i / n * (M - 1))] / L;
     const p = new THREE.Vector3(), q = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3(), z = new THREE.Vector3(0, 0, 1);
     let j = 0;
     for (let i = 0; i < SPINE; i++) {
-      const g = i / (SPINE - 1) * L;
+      const g = i / (SPINE - 1) * L + slip;
       while (j < M - 2 && cum[j + 1] < g) j++;
-      p.lerpVectors(raw[j], raw[j + 1], (g - cum[j]) / Math.max(1e-6, cum[j + 1] - cum[j]));
+      if (g > L && slip) p.subVectors(raw[M - 1], raw[M - 4]).normalize().multiplyScalar(g - L).add(raw[M - 1]);
+      else p.lerpVectors(raw[j], raw[j + 1], (g - cum[j]) / Math.max(1e-6, cum[j + 1] - cum[j]));
       data.set([p.x, p.y, p.z, 0], i * 4);
     }
     const at = (i, v) => v.fromArray(data, i * 4);

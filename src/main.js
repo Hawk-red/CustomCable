@@ -97,8 +97,8 @@ if (stage) {
       const p = -r.top / Math.max(1, r.height - vh);
       f.beats.forEach(({ b, r }) => b.classList.toggle('on', p >= r[0] && p < r[1]));
       if (f.el.id === 'length') {
-        const m = .1 + 2.9 * Math.pow(Math.min(1, Math.max(0, p / .59)), 1.35);
-        meters.textContent = m.toFixed(1).replace('.', ',') + ' м'; meters.style.opacity = Math.max(0, Math.min(1, (.72 - p) * 14));
+        const m = .1 + 2.9 * Math.pow(Math.min(1, Math.max(0, p / .56)), 1.35);
+        meters.textContent = m.toFixed(1).replace('.', ',') + ' м'; meters.style.opacity = Math.max(0, Math.min(1, (.66 - p) * 14));
       }
     }
   }

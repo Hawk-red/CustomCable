@@ -12,6 +12,8 @@ const plastic = M('MeshStandardMaterial', { color: 0x131417, roughness: .48 });
 const evGloss = M('MeshPhysicalMaterial', { color: 0x0c0d0f, roughness: .16, metalness: .1, clearcoat: 1, clearcoatRoughness: .1 });
 const hole = M('MeshBasicMaterial', { color: 0x030304 });
 const chrome = M('MeshPhysicalMaterial', { color: 0x3a3d43, metalness: 1, roughness: .13, clearcoat: 1, clearcoatRoughness: .04 });
+// площина зрізу: контакти, що вже увійшли в гніздо, не просвічують крізь корпус приладу
+export const clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e5);
 export const inlay = M('MeshPhysicalMaterial', { color: 0xffffff, roughness: .3, clearcoat: 1 }); // кільце в колір кабелю
 const light = M('MeshBasicMaterial', { color: 0xe8f2ff, toneMapped: false });
 const ceramic = M('MeshStandardMaterial', { color: 0xb9bab8, roughness: .45 });
@@ -109,7 +111,7 @@ const xlrm = () => group(xlrBase([[.93, 2.5], [.95, 2.55], [.95, 4.38], [.84, 4.
 const xlrf = () => group(xlrBase([[.93, 2.5], [.93, 2.75], [.8, 2.78]]), turn([[.8, 2.78], [.8, 4.4], [.74, 4.4], [.74, 4.34]], nickel, .02),
   turn([[.745, 4.34], [0, 4.34]], plastic, 0),
   tri(.42, (x, y) => [at(turn([[.17, 4.342], [.13, 4.35], [.13, 4.34]], gold, 0, 28), x, y), at(turn([[.13, 4.346], [0, 4.346]], hole, 0, 28), x, y)]),
-  at(ext(rr(.36, .16, .05), .8, 1.95, chrome, .02), 0, .92));
+  at(ext(rr(.16, .36, .05), .8, 1.95, chrome, .02), .92, 0));
 function trs(R, z, L, k) { // R — радіус штекера, L — довжина
   const y = R * .955, b = R * .22, a = z + L * .56, c = z + L * .7;
   return [turn([[R * .5, z], [R, z], [R, a], [y, a]], gold, .01, 48), turn([[y, a - .01], [y, a + b]], plastic, 0, 48),
@@ -186,6 +188,7 @@ function nacs() {
     at(ext(rr(.86, .2, .09), 1.5, 5.0, chrome, .05), 0, 1.3), [1, -1].map(k => { const m = mesh(new THREE.PlaneGeometry(4.6, .72), along); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -k), new THREE.Vector3(0, 1, 0), new THREE.Vector3(k, 0, 0))); m.position.set(k * 1.31, .02, 4.7); m.rotateY(k * .096); m.userData.flat = 1; return m; }));
   const o = new THREE.Group(); g.scale.setScalar(.42); o.add(g); return o;
 }
+gold.clippingPlanes = plastic.clippingPlanes = [clip];
 // Фарбування корпусів: одне місце для всіх роз'ємів
 export function paint(c) { for (const m of [chrome, black, knurl, evGloss]) m.color.copy(c); const k = .3 * c.r + .59 * c.g + .11 * c.b > .22 ? 0x101215 : 0xf4f5f6; for (const p of prints) p.m.color.set(k); }
 const phys2 = (color, roughness) => M('MeshPhysicalMaterial', { color, roughness, metalness: .1, clearcoat: 1, clearcoatRoughness: roughness * .6 });

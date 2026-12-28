@@ -24,16 +24,13 @@ function setLang(l) {
   shop?.relang(l);
 }
 
-/* ---------- логотип: щоразу нове поєднання кольорів ---------- */
+/* ---------- логотип: дві літери C щоразу в новій парі кольорів ---------- */
 function paintLogo() {
   let was = -1, i; try { was = +(localStorage.getItem('cc-logo') ?? -1); } catch {}
   do i = Math.floor(Math.random() * LOGO.length); while (i === was);
   try { localStorage.setItem('cc-logo', i); } catch {}
-  const c = LOGO[i].split(' ').map(h => [Math.random(), '#' + h]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-  $$('.logo').forEach(l => {
-    l.innerHTML = '<span class="vh">CustomCable</span>' + [...'CustomCable'].map((ch, n) => `<span aria-hidden="true" style="color:${c[n % c.length]}">${ch}</span>`).join('');
-  });
-  c.forEach((h, n) => root.style.setProperty('--l' + n, h));
+  const [a, b] = LOGO[i].split(' ');
+  $$('.logo').forEach(l => { l.innerHTML = `<i style="color:#${a}">C</i>ustom<i style="color:#${b}">C</i>able`; });
 }
 paintLogo(); $('header .logo').addEventListener('click', paintLogo);
 
@@ -57,7 +54,7 @@ if (stage) {
   const films = $$('.film').map(el => ({ el, beats: [...el.querySelectorAll('.beat')].map(b => ({ b, r: b.dataset.r.split(',').map(Number) })) }));
   const theme = $('meta[name=theme-color]');
   const covers = [$('footer')];
-  const top = $('#top');
+  const top = $('#top'), works = $('#works'), worksH = $('#works h2');
   let last = performance.now(), hud = '';
 
   const measure = () => stage.measure();
@@ -85,7 +82,9 @@ if (stage) {
       if (!cover) setHud('#ffffff', css);
     }
     if (cover) { const c = covers.findIndex(e => e.getBoundingClientRect().top <= 40 && e.getBoundingClientRect().bottom > 40); setHud('#ffffff', '#0c0d0f'); }
-    top.classList.toggle('solid', !!cover); top.classList.toggle('past', !cover && stage.over > 6);
+    top.classList.toggle('solid', !!cover); 
+    // коли під шапкою проїжджає текст чи фото, підкладаємо тінь, щоб логотип читався
+    const w = works.getBoundingClientRect(); top.classList.toggle('past', !cover && (stage.over > 6 || worksH.getBoundingClientRect().top < 70 && w.bottom > 30));
     for (const f of films) {
       const r = f.el.getBoundingClientRect();
       if (r.bottom < 0 || r.top > vh) continue;

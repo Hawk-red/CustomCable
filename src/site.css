@@ -19,12 +19,11 @@ header.solid{background:var(--hudbg)}
 header::before{content:"";position:absolute;inset:0 0 -26px;z-index:-1;background:linear-gradient(var(--bg) 62%,#0000);opacity:0;transition:opacity .2s}header.past::before{opacity:1}
 header>*{pointer-events:auto}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.logo{font:700 23px/1 "Geo",sans-serif;letter-spacing:-.02em;text-decoration:none}
+.logo{font:700 23px/1 "Geo",sans-serif;letter-spacing:-.02em;text-decoration:none}.logo i{font-style:normal}
 nav{display:flex;gap:8px;align-items:center}
 #lang,.bag{color:inherit;display:flex;align-items:center;gap:4px;min-height:44px;padding:0 12px;border:0;background:none;text-decoration:none;font-weight:500;font-size:16px}
 .bag{position:relative;padding:0 6px;margin-right:-6px}.bag svg{width:36px;height:36px;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.bag .h{stroke:var(--hud);stroke-width:2.4}.bag .b{fill:#0c0d0f;stroke:var(--hud);stroke-width:1.6}.bag .r{fill:var(--hud)}
-.bag .w path{stroke-width:2.500;stroke-dasharray:2.800 3.300;stroke:var(--l0,#fff)}.bag .w path:nth-child(2){stroke:var(--l1,#fff);stroke-dashoffset:2.9}.bag .w path:nth-child(3){stroke:var(--l2,#fff)}
+.bag svg{stroke:var(--hud);stroke-width:2.2}.bag .t{stroke-width:1.3}.bag circle{fill:var(--hud);stroke:none}
 .bag b{min-width:24px;height:24px;border-radius:4px;display:grid;place-items:center;background:var(--hud);color:var(--hudbg,#ffc400);font-size:14px;font-weight:600;padding:0 6px;transition:background .3s}
 .bag.bump b{animation:bump .5s}@keyframes bump{40%{transform:scale(1.5)}}
 
@@ -58,9 +57,9 @@ nav{display:flex;gap:8px;align-items:center}
 #dice,.link{background:none;border:0;padding:0;min-height:44px;color:var(--ink);text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}
 
 /* Конструктор */
-#build{position:relative;min-height:100vh;display:flex;justify-content:flex-end;align-items:center;padding:80px var(--pad) 24px}
-#maker{position:relative;z-index:3;width:min(50vw,680px);display:grid;gap:18px}
-#build h2{position:absolute;z-index:3;left:var(--pad);top:88px}
+#build{position:relative;min-height:100vh;display:grid;align-items:center;padding:80px var(--pad) 24px}
+#build>*{grid-area:1/1}#maker{justify-self:end;position:relative;z-index:3;width:min(50vw,680px);display:grid;gap:18px}
+#build h2{position:sticky;z-index:3;top:88px;margin-top:8px;align-self:start;justify-self:start}
 legend,label>span:first-child{color:var(--dim);font-size:16px}legend{margin-bottom:8px;padding:0}
 .ends{display:grid;gap:10px}
 .end{display:grid;grid-template-columns:26px 3fr 1fr 5fr;column-gap:8px;align-items:end}
@@ -122,7 +121,7 @@ footer{position:relative;z-index:4;background:var(--black);display:flex;flex-wra
   .back,.front{padding-top:84px}
   
   #build{align-items:flex-end;padding:calc(28svh + 16px) var(--pad) 16px}
-  #maker{gap:12px;width:100%}#build h2{top:78px;font-size:26px;max-width:3.6em}
+  #maker{gap:12px;width:100%}#build h2{grid-area:auto;position:absolute;left:var(--pad);margin:0;top:78px;font-size:26px;max-width:3.6em}
   .plate{padding:8px 16px}
   .shots{grid-template-columns:repeat(3,78vw);overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--pad);margin-inline:calc(var(--pad)*-1);padding-inline:var(--pad);scrollbar-width:none}.shots::-webkit-scrollbar{display:none}.shots figure{scroll-snap-align:start}
   .far{align-self:end;justify-self:start;width:62vw;margin:0}
@@ -134,4 +133,4 @@ footer{position:relative;z-index:4;background:var(--black);display:flex;flex-wra
 .no-gl #hero{height:100vh}.no-gl h1 .beat+.beat{display:none}
 @media(min-width:821px) and (min-aspect-ratio:85/100){#hero .copy{display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:28px;max-width:none}#hero .copy p{margin:0;max-width:none}}
 footer svg{width:22px;height:22px;margin-right:10px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}.insta svg{stroke:url(#ig)}.insta span{background:linear-gradient(75deg,#ffb13d,#ff4b4b 32%,#d62f9a 64%,#8a4cf5);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:600}
-footer small{flex-basis:100%;color:#a3a9b0;font-size:14px;padding:4px 0 8px;display:flex;gap:18px}footer small a{display:inline;min-height:0;color:#7d838a}
+footer small{flex-basis:100%;color:#a3a9b0;font-size:14px;padding:4px 0 8px;display:flex;gap:18px}footer small a{display:inline;min-height:0;color:#8b9198}footer small .made{color:#c3c8cd}

@@ -1,5 +1,5 @@
 // Конструктор, кошик і замовлення.
-import { WIRE, SHELL, COLORS, PLUGS, pairs, okPair, LEN, WORKS, price, USD } from './catalog.js';
+import { WIRE, SHELL, COLORS, PLUGS, MATE, okPair, LEN, WORKS, price, USD } from './catalog.js';
 import { STR } from './i18n.js';
 
 const $ = s => document.querySelector(s);
@@ -8,53 +8,23 @@ const uah = n => n.toLocaleString('uk-UA').replace(/\s/g, '\u00a0') + '\u00a0₴
 const api = $('meta[name=order-api]').content.trim().replace(/\/$/, '');
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
-// Конвеєр коннекторів: стрічка їде по колу вліво-вправо, вибір — той, що зупинився посередині
-function reel(box, onPick) {
-  const W = 116;
-  let ids = [], n = 0, cur = '', key = '', drag = null, quiet = 0, tm;
-  const at = () => Math.max(0, Math.min(box.children.length - 1, Math.round(box.scrollLeft / W)));
-  const go = (i, smooth) => box.scrollTo({ left: Math.max(0, Math.min(box.children.length - 1, i)) * W, behavior: smooth ? 'smooth' : 'instant' });
-  const hush = () => { quiet = performance.now() + 150; };
-  const mark = () => [...box.children].forEach((o, i) => {
-    const k = Math.min(1.6, Math.abs(i - box.scrollLeft / W));
-    o.style.transform = `scale(${1 - k * .24})`; o.style.opacity = 1 - k * .42; o.setAttribute('aria-selected', i === at());
-  });
-  const settle = () => {
-    if (drag) return;
-    const i = at(), v = ids[i % n];
-    if (box.children.length > n && (i < n || i >= 2 * n)) { hush(); go(n + i % n, false); mark(); }
-    if (v && v !== cur) { let d = i % n - ids.indexOf(cur); if (Math.abs(d) > n / 2) d = -d; cur = v; onPick(v, Math.sign(d) || 1); }
-  };
-  box.addEventListener('scroll', () => { mark(); if (performance.now() < quiet) return; clearTimeout(tm); tm = setTimeout(settle, 130); }, { passive: true });
-  box.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) { drag = { x: e.clientX, left: box.scrollLeft, moved: false }; box.setPointerCapture(e.pointerId); } });
-  box.addEventListener('pointermove', e => { if (!drag) return; const d = e.clientX - drag.x; if (Math.abs(d) > 4 && !drag.moved) { drag.moved = true; box.classList.add('drag'); } if (drag.moved) box.scrollLeft = drag.left - d; });
-  const up = e => {
-    if (!drag) return; const m = drag.moved; drag = null;
-    if (m) { go(at(), true); setTimeout(() => { box.classList.remove('drag'); settle(); }, 380); return; }
-    go(at() + Math.round((e.clientX - box.getBoundingClientRect().left - box.clientWidth / 2) / W), true);
-  };
-  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', () => { drag = null; box.classList.remove('drag'); settle(); });
-  box.addEventListener('keydown', e => {
-    const base = box.children.length > n ? n : 0, i = { ArrowRight: at() + 1, ArrowLeft: at() - 1, Home: base, End: base + n - 1 }[e.key];
-    if (i !== undefined) { e.preventDefault(); go(i, false); }
-  });
-  box.parentElement.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => go(at() + +b.dataset.go, true); });
-  return (list, v, name) => {
-    const k = list.map(name).join();
-    if (k !== key) {
-      key = k; ids = list; n = list.length; hush(); cur = '';
-      const loop = n > 2 ? [...list, ...list, ...list] : list;
-      box.replaceChildren(...loop.map(i => el('div', { role: 'option' }, el('img', { src: `assets/img/plugs/${i}.webp`, alt: '', draggable: false, width: 116, height: 62 }), el('span', { textContent: name(i) }))));
-    }
-    if (v !== cur) { cur = v; hush(); go((box.children.length > n ? n : 0) + ids.indexOf(v), false); }
-    mark();
+// Усі дев'ять роз'ємів на виду, розкладені за призначенням: зарядка і дані, відео, звук
+const IDS = Object.keys(PLUGS), KINDS = [...new Set(IDS.map(i => PLUGS[i].kind))];
+function picker(box, letter, onPick) {
+  const btn = {}, cap = {};
+  box.append(el('b', { className: 'side', textContent: letter, ariaHidden: 'true' }), ...KINDS.map(k => el('div', { className: 'kind k-' + k }, cap[k] = el('span', { className: 'cap' }),
+    el('div', { className: 'tiles' }, ...IDS.filter(i => PLUGS[i].kind === k).map(i => btn[i] = el('button', { type: 'button', onclick: () => onPick(i) }, el('img', { src: `assets/img/plugs/${i}.webp`, alt: '', draggable: false, width: 116, height: 62 }), el('span')))))));
+  return (v, name, T, label) => {
+    box.setAttribute('aria-label', label);
+    KINDS.forEach(k => { cap[k].textContent = T.kind[k]; });
+    IDS.forEach(i => { btn[i].setAttribute('aria-pressed', i === v); btn[i].lastChild.textContent = name(i); });
   };
 }
 
 export function initShop(onChange) {
   let T = STR.uk, L = 'uk', active = 0;
   const okItem = i => i && okPair(i.a, i.b) && i.len >= LEN.min && i.len <= LEN.max && Array.isArray(i.colors) && i.colors.length === 4 && i.colors.every(c => WIRE[c]) && i.qty > 0;
-  const cfg = { a: 'xlrm', b: 'xlrf', shell: 'black', len: 1, colors: ['white', 'white', 'blue', 'blue'] };
+  const cfg = { a: 'usbc', b: 'lightning', shell: 'white', len: 1, colors: ['white', 'white', 'blue', 'blue'] };
   let bag = (store.get('cc-bag2') || []).filter?.(okItem).map(i => ({ ...i, shell: WIRE[i.shell] ? i.shell : 'black' })) || [];
 
   const meters = n => n.toFixed(1).replace('.', ',') + '\u00a0' + T.m;
@@ -73,7 +43,13 @@ export function initShop(onChange) {
     cfg.colors = [pick[0], pick[n > 2 ? 2 : 0], pick[1], pick[n > 3 ? 3 : 1]]; cfg.shell = Math.random() < .5 ? pick[1] : pick[4]; draw();
   };
   let dirs = [1, 1];
-  const ends = [reel($('#endA'), (v, d) => { dirs = [d, d]; cfg.a = v; if (!okPair(cfg.a, cfg.b)) cfg.b = v === 'xlrm' ? 'xlrf' : v === 'xlrf' ? 'xlrm' : pairs(v)[0]; draw(); }), reel($('#endB'), (v, d) => { dirs[1] = d; cfg.b = v; draw(); })];
+  // новий роз'єм підкочується з того боку, де він стоїть у ряду
+  const pick = (me, other, n) => v => {
+    const d = Math.sign(IDS.indexOf(v) - IDS.indexOf(cfg[me])) || 1; dirs[n] = d; cfg[me] = v;
+    if (!okPair(cfg.a, cfg.b)) { cfg[other] = MATE[v]; dirs[1 - n] = d; }
+    draw();
+  };
+  const ends = [picker($('#endA'), 'L', pick('a', 'b', 0)), picker($('#endB'), 'R', pick('b', 'a', 1))];
   $('#len').oninput = e => { cfg.len = +(+e.target.value).toFixed(1); draw(); };
   const cart = $('#cart'), show = () => { if (!cart.open) cart.showModal(); };
   document.querySelectorAll('[data-cart]').forEach(b => { b.onclick = show; });
@@ -93,7 +69,7 @@ export function initShop(onChange) {
   };
 
   function draw() {
-    ends[0](Object.keys(PLUGS), cfg.a, pn); ends[1](pairs(cfg.a), cfg.b, pn);
+    ends[0](cfg.a, pn, T, T.ends[0]); ends[1](cfg.b, pn, T, T.ends[1]);
     [...strands.children].forEach((b, i) => {
       const c = cfg.colors[i];
       b.style.setProperty('--c', WIRE[c]); b.setAttribute('aria-pressed', i === active);
@@ -135,7 +111,7 @@ export function initShop(onChange) {
     }));
     $('#empty').hidden = bag.length > 0; $('.total').hidden = !bag.length; form.hidden = !bag.length || !done.hidden;
     $('#total').textContent = sumText(); $('#totalL').textContent = total() ? T.sumL : T.priceL;
-    $('#bagN').textContent = bag.reduce((s, i) => s + i.qty, 0);
+    const n = bag.reduce((s, i) => s + i.qty, 0); $('#bagN').textContent = n; $('#bagN').hidden = !n; $('.bag').setAttribute('aria-label', T.bag(n));
   }
 
   /* --- замовлення --- */

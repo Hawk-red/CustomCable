@@ -33,6 +33,11 @@ const two = (a, b) => [W[a], W[a], W[b], W[b]];
 const DESKIN = [[4.4, 11.8, -1.15], [4.4, 14, -1.15], [4.6, 16.4, -.6], [5.6, 18.9, .2], [7.8, 20.9, .8], [10.4, 21.8, .9], [12.8, 20.8, .7], [15.4, 20, .5], [18.6, 20.6, .3], [22.4, 22.4, 0], [27, 24, 0], [32, 25, 0]];
 const PLUGKEY = [[-2, 8.72, -1.35], [-2, 10.2, -1.32], [-1.8, 12.4, -.7], [-.6, 14.6, 0], [1.8, 16, .3], [4.2, 15.6, .3], [5.6, 13.9, .3], [7.6, 12.8, .3], [10.4, 13.4, .2], [14, 15.4, 0], [18, 17, 0], [22, 18, 0]];
 // десять кабелів від найкоротшого до найдовшого: [метри, жили, жили, роз'єми, колір роз'ємів]. Поєднання кольорів — зі словника Сандзо Вади
+// ще два кабелі в пульті: великий джек, з навушниками й підсилювачем десь за кадром
+const DESK2 = [
+  [['white', 'blue'], 'blue', [[7.7, 11.9, -.8], [7.7, 13.6, -.8], [8, 15.4, -.3], [9.1, 17, .3], [11, 17.8, .6], [13.4, 17.4, .5], [15.8, 16.6, .4], [18.4, 16.4, .3], [21.6, 17.2, .2], [25, 18.4, .1], [29, 19.4, 0], [33, 20, 0]]],
+  [['black', 'lime'], 'lime', [[11.3, 11.9, -.8], [11.3, 12.9, -.8], [11.7, 14, -.3], [12.8, 14.8, .4], [14.5, 14.9, .7], [16.5, 14.2, .6], [18.8, 13.5, .5], [21.4, 13.4, .4], [24, 14, .3], [27, 14.8, .2], [30, 15.4, .1], [34, 16, 0]]],
+];
 const TEN = [[.1, 'white', 'black', 'usbc', 'usbc', 'white'], [.2, 'orange', 'cyan', 'usbc', 'lightning', 'orange'], [.3, 'black', 'yellow', 'mini', 'mini', 'yellow'], [.5, 'white', 'blue', 'usba', 'lightning', 'blue'], [.8, 'black', 'red', 'rca', 'rca', 'red'],
   [1, 'white', 'pink', 'jack', 'jack', 'pink'], [1.5, 'white', 'orange', 'hdmi', 'hdmi', 'black'], [2, 'black', 'lime', 'xlrm', 'xlrf', 'lime'], [2.5, 'pink', 'violet', 'usba', 'usbc', 'violet'], [3, 'white', 'cyan', 'jack', 'mini', 'cyan']];
 const TIP = { usbc: 1.72, usba: 2.48, lightning: 1.68, hdmi: 2.42, mini: 3.08, jack: 5.58, rca: 3.76, xlrm: 4.5, xlrf: 4.4 }, SPAN = m => 46.5 * Math.pow(m / 3, .7), TENZ = 74;
@@ -110,7 +115,7 @@ export class Stage {
     const rim = new THREE.DirectionalLight(0xbfd2ff, 1.1); rim.position.set(14, 6, 5); sc.add(rim);
     sc.add(...this.bare, this.desk, this.keys, this.car, this.five);
 
-    this.user = { col: two('white', 'blue'), a: 'xlrm', b: 'xlrf', len: 1, shell: SHELL.black };
+    this.user = { col: two('white', 'blue'), a: 'usbc', b: 'lightning', len: 1, shell: SHELL.white };
     this.uShell = new THREE.Color(SHELL.black);
     this.ends = [0, 1].map(i => ({ cur: this.user[i ? 'b' : 'a'], prev: this.user[i ? 'b' : 'a'], t: 1 }));
     this.uCol = this.user.col.map(c => new THREE.Color(c)); this.uLen = 1;
@@ -124,6 +129,7 @@ export class Stage {
   gear() {
     reprint();
     this.desk.add(mixer()); this.keys.add(keyboard());
+    this.extra = DESK2.map(([c, pc, P]) => { const C = new Cable(this.lite, this.lite ? 260 : 400, 8), o = tint(BUILD.jack(), SHELL[pc], W[c[1]]); two(...c).forEach((x, k) => C.colors[k].set(x)); C.u.uFront.value = 2; this.desk.add(C.mesh, o); return { C, o, P }; });
     TEN.forEach(([m, a, b, pa, pb, pc]) => {
       const g = new THREE.Group(), text = draw(256, 128, (x, w, h) => { x.fillStyle = '#eef0f2'; x.font = '500 88px Geo, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(m).replace('.', ',') + ' м', w / 2, h / 2 + 4); }, { transparent: true, depthWrite: false });
       g.label = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 2.7), text); g.roll = new THREE.Group(); g.cable = new Cable(this.lite, Math.round(40 + SPAN(m) * (this.lite ? 7 : 11)), 8); two(a, b).forEach((c, k) => g.cable.colors[k].set(c)); g.cable.u.uFront.value = 2;
@@ -190,6 +196,7 @@ export class Stage {
     const raw = Math.min(1, Math.max(0, (y - M[i]) / Math.max(1, M[i + 1] - M[i])));
     const cut = A.s !== B.s;
     const t = cut ? ease(raw) : ['braid', 'length', 'desk', 'keys', 'plugs'].includes(A.s) ? raw : ease(raw);
+    this.over = 0;
     const S = this.S, g = k => lerp(A[k] ?? BASE[k], B[k] ?? BASE[k], t);
     for (const k of ['front', 'swing', 'gap', 'fov', 'desk', 'keys', 'car', 'dock', 'roll', 'five', 'gone', 'ins', 'pool']) S[k] = g(k);
     S.swap = ['pa', 'pb'].map((k, i) => {
@@ -203,6 +210,17 @@ export class Stage {
     for (let c = 0; c < 3; c++) { S.cam[c] = lerp(A.cam[c], B.cam[c], t); S.tg[c] = lerp(A.tg[c], B.tg[c], t); }
     const sh = f => this.tall ? f.m.sh : f.sh, z = f => this.tall ? f.m.z : Math.max(1, 1.7 * this.h / this.w);
     S.sh[0] = lerp(sh(A)[0], sh(B)[0], t); S.sh[1] = lerp(sh(A)[1], sh(B)[1], t); S.z = lerp(z(A), z(B) * (B.s === 'build' ? (this.tall ? .3 + .7 * this.uZoom : this.uZoom) : 1), t);
+    // конструктор: кабель вписуємо у вільне місце ліворуч від панелі, під заголовком; на телефоні він їде вгору разом зі сторінкою
+    if (B.s === 'build') {
+      const w = this.w, h = this.h;
+      const long = (.8 + .25 * this.uLen / 3) / .883, big = (this.uZoom - .74) / .26;
+      if (this.tall) { this.over = Math.max(0, y - M[M.length - 1] - h * .02); S.sh[1] += this.over * 2 / h - .025 * big * t; S.z *= lerp(1, Math.max(1, long) * (1 + .1 * big), t); }
+      else {
+        const free = w - Math.min(w * .5, 680) - Math.min(72, Math.max(20, w * .044)), g = long * h / 810;
+        const k = Math.max(1, 640 * g / z(B) / (free - 56), 585 * g / z(B) / (h - 190));
+        S.z *= lerp(1, k, t); S.sh[0] = lerp(sh(A)[0], free / w - .985, t); S.sh[1] = lerp(sh(A)[1], -.07 - .17 * big / k, t);
+      }
+    }
     const col = (f, k, o) => f.col === 'user' ? o.copy(this.uCol[k]) : o.set(f.col[k]);
     // колір набігає на жили по черзі
     for (let k = 0; k < 4; k++) S.col[k].copy(col(A, k, _a)).lerp(col(B, k, _b), ease(Math.min(1, Math.max(0, t * 1.6 - k * .2))));
@@ -299,6 +317,8 @@ export class Stage {
     inlay.color.copy(S.col[2]); paint(S.pc);
     for (const b of this.bare) b.children.forEach((g, k) => g.children[0].material.color.copy(S.col[k]));
     const jogs = this.desk.children[0]?.jogs; if (jogs && !this.still && S.desk > .01) jogs.forEach((j, i) => { j.children[1].rotation.z = -time * (i ? .9 : 1.3); });
+
+    if (this.desk.visible && S.desk > .01) this.extra?.forEach(({ C, o, P }, n) => { C.pts.forEach((p, j) => { const k = Math.min(1, Math.max(0, j - 1) / 4) * live; p.set(P[j][0], P[j][1] + Math.sin(time * .6 + j * 1.1 + n * 2) * .07 * k, P[j][2] + Math.sin(time * .5 + j * .7 + n) * .09 * k); }); C.update(); this.place(o, 0, 0, 0, C); });
 
     // роз'єми: старий робить повний оберт і від'їжджає, новий так само приходить
     const build = S.to.s === 'build', user = build && S.t > .97, idle = build ? (time * .55 % (Math.PI * 2)) * live * S.t : 0;

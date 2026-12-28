@@ -2,6 +2,7 @@ import { Stage, PLUG_AT } from './stage.js';
 import { initShop } from './shop.js';
 import { SHELL } from './catalog.js';
 import { RU } from './i18n.js';
+import { LOGO } from './logo-colors.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const root = document.documentElement;
@@ -22,6 +23,19 @@ function setLang(l) {
   try { localStorage.setItem('cc-lang', l); } catch {}
   shop?.relang(l);
 }
+
+/* ---------- логотип: щоразу нове поєднання кольорів ---------- */
+function paintLogo() {
+  let was = -1, i; try { was = +(localStorage.getItem('cc-logo') ?? -1); } catch {}
+  do i = Math.floor(Math.random() * LOGO.length); while (i === was);
+  try { localStorage.setItem('cc-logo', i); } catch {}
+  const c = LOGO[i].split(' ').map(h => [Math.random(), '#' + h]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  $$('.logo').forEach(l => {
+    l.innerHTML = '<span class="vh">CustomCable</span>' + [...'CustomCable'].map((ch, n) => `<span aria-hidden="true" style="color:${c[n % c.length]}">${ch}</span>`).join('');
+  });
+  c.forEach((h, n) => root.style.setProperty('--l' + n, h));
+}
+paintLogo(); $('header .logo').addEventListener('click', paintLogo);
 
 /* ---------- сцена ---------- */
 let stage;
@@ -71,7 +85,7 @@ if (stage) {
       if (!cover) setHud('#ffffff', css);
     }
     if (cover) { const c = covers.findIndex(e => e.getBoundingClientRect().top <= 40 && e.getBoundingClientRect().bottom > 40); setHud('#ffffff', '#0c0d0f'); }
-    top.classList.toggle('solid', !!cover);
+    top.classList.toggle('solid', !!cover); top.classList.toggle('past', !cover && stage.over > 6);
     for (const f of films) {
       const r = f.el.getBoundingClientRect();
       if (r.bottom < 0 || r.top > vh) continue;

@@ -64,8 +64,7 @@ const GLSL = /* glsl */ `
 `;
 
 export class Cable {
-  constructor(lite) {
-    const seg = lite ? 900 : 1100, rad = lite ? 12 : 16;
+  constructor(lite, seg = lite ? 900 : 1100, rad = lite ? 12 : 16) {
     const P = new Float32Array(4 * (seg + 1) * (rad + 1) * 3), I = [];
     let i = 0;
     for (let k = 0; k < 4; k++) for (let s = 0; s <= seg; s++) for (let r = 0; r <= rad; r++) {

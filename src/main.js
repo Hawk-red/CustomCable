@@ -39,6 +39,19 @@ if (stage) {
   const meters = $('#meters'), theme = $('meta[name=theme-color]');
   const covers = [$('#works'), $('footer')];
   const top = $('#top'), works = $('#works'), shots = $$('.shots figure');
+  // фото можна тягнути мишкою чи пальцем: рух убік перетворюється на прокрутку
+  const box = $('.shots'), room = () => (works.offsetHeight - innerHeight) / 2, topY = () => works.getBoundingClientRect().top + scrollY;
+  const show = i => scrollTo({ top: topY() + room() * Math.max(0, Math.min(2, i)), behavior: still ? 'instant' : 'smooth' });
+  let grab = null;
+  box.addEventListener('pointerdown', e => { if (e.button || e.target.closest('button')) return; grab = { x: e.clientX, y: scrollY, from: Math.round((scrollY - topY()) / room()), go: 0 }; });
+  addEventListener('pointermove', e => { if (!grab) return; const d = e.clientX - grab.x; if (!grab.go && Math.abs(d) < 6) return; if (!grab.go) { grab.go = 1; box.setPointerCapture(e.pointerId); box.classList.add('drag'); } scrollTo({ top: Math.max(topY(), Math.min(topY() + 2 * room(), grab.y - d / Math.min(shots[0].offsetWidth * .86, box.clientWidth * .5) * room())), behavior: 'instant' }); });
+  addEventListener('pointerup', e => {
+    if (!grab) return; const g = grab, d = e.clientX - g.x; grab = null; box.classList.remove('drag');
+    if (g.go) show(Math.abs(d) > 50 ? g.from - Math.sign(d) * Math.max(1, Math.round(Math.abs(d) / shots[0].offsetWidth)) : g.from);
+    else { const f = e.target.closest?.('.shots figure'); if (f && !f.classList.contains('on')) show(shots.indexOf(f)); }
+  });
+  addEventListener('pointercancel', () => { grab = null; box.classList.remove('drag'); });
+  $$('#works [data-go]').forEach(b => { b.onclick = () => show(Math.round((scrollY - topY()) / room()) + +b.dataset.go); });
   let last = performance.now(), hud = '';
 
   const measure = () => stage.measure();
@@ -74,7 +87,7 @@ if (stage) {
         const d = i - p, near = d - Math.sign(d) * Math.max(0, Math.min(.18, Math.abs(d))), k = Math.min(1.5, Math.abs(near)), sway = still ? 0 : Math.sin(now / 1700 + i * 2);
         f.style.transform = `translateX(${near * Math.min(size * .86, w * .5)}px) translateZ(${-k * 260}px) rotateY(${-near * 34 + sway * 1.2}deg)`;
         f.style.zIndex = 10 - Math.round(k * 4); f.style.opacity = 1 - Math.max(0, k - .55) * .75; f.classList.toggle('on', k < .3);
-        f.querySelector('img').style.transform = `scale(${1.2 - k * .1 + (still ? 0 : Math.sin(now / 2600 + i) * .02)}) translateX(${near * 7 + sway * .5}%)`;
+        f.querySelector('img').style.transform = `scale(${1 + k * .14}) translateX(${near * 5}%)`;
       });
     }
     top.classList.toggle('solid', !!cover);
@@ -84,8 +97,8 @@ if (stage) {
       const p = -r.top / Math.max(1, r.height - vh);
       f.beats.forEach(({ b, r }) => b.classList.toggle('on', p >= r[0] && p < r[1]));
       if (f.el.id === 'length') {
-        const m = .1 + 2.9 * Math.pow(Math.min(1, Math.max(0, p / .92)), 1.35);
-        meters.textContent = m.toFixed(p > .95 ? 0 : 1).replace('.', ',') + (p > .95 ? '+' : '') + ' м';
+        const m = .1 + 2.9 * Math.pow(Math.min(1, Math.max(0, p / .59)), 1.35);
+        meters.textContent = m.toFixed(1).replace('.', ',') + ' м'; meters.style.opacity = Math.max(0, Math.min(1, (.72 - p) * 14));
       }
     }
   }

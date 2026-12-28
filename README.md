@@ -20,3 +20,5 @@
 5. Адрес обработчика впишите в `index.html`: `<meta name="order-api" content="https://…workers.dev">`
 
 Если поменяли цены, обработчик нужно задеплоить заново.
+
+- `assets/models.js` — стиснуті 3D-моделі: авто «Car Concept» © Darmstadt Graphics Group, CC BY 4.0 (спрощено, без логотипів; посилання в підвалі сайту обов'язкове), навушники — sudeepsingh, CC0. Готує `tools/bake.mjs`

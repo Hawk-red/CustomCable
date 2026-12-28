@@ -1,1 +1,1 @@
-{"name":"customcable","private":true,"scripts":{"build":"sh build.sh"},"devDependencies":{"esbuild":"^0.24.0","three":"0.170.0"}}
+{"name":"customcable","private":true,"scripts":{"build":"sh build.sh"},"devDependencies":{"esbuild":"^0.24.0","three":"^0.170.0"},"dependencies":{"fflate":"^0.8.4"}}

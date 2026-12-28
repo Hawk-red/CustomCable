@@ -35,8 +35,8 @@
 
 <main>
 <section id="hero" class="film">
-  <h1 class="back beats"><span class="beat" data-r="-1,.26" data-i="hero_h">Кабель<br>під вашу<br>техніку</span><span class="beat" data-r=".62,2" data-i="hero_h2">Навіть якщо<br>це авто</span></h1>
-  <div class="front"><div class="copy beat" data-r="-1,.26">
+  <h1 class="back beats"><span class="beat" data-r="-1,.2" data-i="hero_h">Кабель під<br>вашу техніку</span><span class="beat" data-r=".7,2" data-i="hero_h2">Навіть якщо<br>це авто</span></h1>
+  <div class="front"><div class="copy beat" data-r="-1,.2">
     <p data-i="hero_p">Будь-які роз’єми, довжина і колір. Плетемо вручну в Києві.</p>
     <p class="act"><a class="btn" href="#build" data-i="hero_b">Зібрати свій</a></p>
   </div></div>
@@ -58,17 +58,18 @@
 
 <section id="length" class="film">
   <h2 class="back"><span data-i="len_h">Довжина на вибір</span><output id="meters" aria-hidden="true">0,1 м</output></h2>
-  <div class="front"><div class="copy beats"><p class="beat" data-r="-1,.86" data-i="len_a">Від десяти сантиметрів.</p><p class="beat" data-r=".86,2" data-i="len_b">Потрібно довше трьох метрів? Сплетемо й таку.</p></div></div>
+  <div class="front"><div class="copy beats"><p class="beat" data-r="-1,.6" data-i="len_a">Від десяти сантиметрів.</p><p class="beat" data-r=".6,2" data-i="len_b">Потрібно довше трьох метрів? Сплетемо й таку.</p></div></div>
 </section>
 
 <section id="works">
   <div class="stick">
-    <h2 data-i="works_h">А це вже не 3D</h2>
+    <h2 data-i="works_h">Наші роботи</h2>
     <div class="shots">
-      <figure><div class="ph"><img src="assets/img/blue-white.webp" width="996" height="992" alt="Синьо-білий плетений кабель з роз’ємом Lightning" data-alt-ru="Сине-белый плетёный кабель с разъёмом Lightning"></div><figcaption><span data-i="work_1">Синій з білим</span><button type="button" class="btn" data-work="blue-white" data-i="work_b">Зібрати такий</button></figcaption></figure>
-      <figure><div class="ph"><img src="assets/img/yellow-white.webp" width="792" height="806" alt="Жовто-білий плетений кабель з роз’ємом USB-C" data-alt-ru="Жёлто-белый плетёный кабель с разъёмом USB-C"></div><figcaption><span data-i="work_2">Жовтий з білим</span><button type="button" class="btn" data-work="yellow-white" data-i="work_b">Зібрати такий</button></figcaption></figure>
-      <figure><div class="ph"><img src="assets/img/red-blue.webp" width="794" height="769" alt="Червоно-синій плетений кабель" data-alt-ru="Красно-синий плетёный кабель"></div><figcaption><span data-i="work_3">Червоний із синім</span><button type="button" class="btn" data-work="red-blue" data-i="work_b">Зібрати такий</button></figcaption></figure>
+      <figure><div class="ph"><img src="assets/img/blue-white.webp" draggable="false" width="996" height="992" alt="Синьо-білий плетений кабель з роз’ємом Lightning" data-alt-ru="Сине-белый плетёный кабель с разъёмом Lightning"></div><figcaption><span data-i="work_1">Синій з білим</span><button type="button" class="btn" data-work="blue-white" data-i="work_b">Зібрати такий</button></figcaption></figure>
+      <figure><div class="ph"><img src="assets/img/yellow-white.webp" draggable="false" width="792" height="806" alt="Жовто-білий плетений кабель з роз’ємом USB-C" data-alt-ru="Жёлто-белый плетёный кабель с разъёмом USB-C"></div><figcaption><span data-i="work_2">Жовтий з білим</span><button type="button" class="btn" data-work="yellow-white" data-i="work_b">Зібрати такий</button></figcaption></figure>
+      <figure><div class="ph"><img src="assets/img/red-blue.webp" draggable="false" width="794" height="769" alt="Червоно-синій плетений кабель" data-alt-ru="Красно-синий плетёный кабель"></div><figcaption><span data-i="work_3">Червоний із синім</span><button type="button" class="btn" data-work="red-blue" data-i="work_b">Зібрати такий</button></figcaption></figure>
     </div>
+    <div class="turn"><button type="button" class="nav" data-go="-1" aria-label="Попереднє фото"></button><button type="button" class="nav" data-go="1" aria-label="Наступне фото"></button></div>
   </div>
 </section>
 
@@ -97,6 +98,7 @@
   <span class="logo">CustomCable</span>
   <a href="mailto:customcableua@gmail.com">customcableua@gmail.com</a>
   <a href="https://www.instagram.com/customcable.com.ua" rel="noopener">Instagram</a>
+  <small><a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" rel="noopener">Car Concept</a> © Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a>, <span data-i="credit">модель спрощено</span></small>
 </footer>
 <dialog id="cart" aria-labelledby="cartH">
   <div class="in">
@@ -122,6 +124,7 @@
     <div id="done" hidden tabindex="-1"></div>
   </div>
 </dialog>
+<link rel="preload" as="script" href="assets/models.js">
 <script src="assets/site.js" defer></script>
 </body>
 </html>

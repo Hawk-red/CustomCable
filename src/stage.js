@@ -2,17 +2,22 @@
 import * as THREE from 'three';
 import { Cable } from './cable.js';
 import { BUILD, cut, inlay, paint, reprint } from './plugs.js';
-import { car, PROPS } from './props.js';
+import { car, draw, PROPS } from './props.js';
+import { models } from './models.js';
 import { mixer, keyboard } from './gear.js';
 import { WIRE, SHELL } from './catalog.js';
 
 const W = WIRE;
 const line = (f) => Array.from({ length: 12 }, (_, i) => f(i / 11));
 
-const HERO = [[-1.6, .5, 2.6], [-.5, .1, 1.5], [.9, -.7, .9], [2.7, -1.9, .5], [4.8, -2.4, .3], [6.6, -1.5, .3], [7.2, .4, .5], [6.2, 2, .8], [6.4, 3.8, .6], [8.6, 5, .3], [12, 5.2, 0], [16, 5, 0]];
-// порт машини стоїть у точці PORT_AT; кабель від нього спускається на підлогу і йде до стійки
-const PORT_AT = [-1.5, .8, -3];
-const DOCK = [[-.3, .34, .85], [.12, .16, 2.05], [1.1, -1.5, 3.3], [1.4, -4.6, 4.1], [-.6, -7, 4.6], [-5, -7.4, 4.8], [-10, -7.4, 3], [-15, -7.3, 0], [-19, -6.6, -3.4], [-21.8, -4.8, -5.4], [-22.8, -2.6, -5.9], [-23, -1.2, -6.8]];
+// Порт машини стоїть у точці PORT_AT, його нормаль — PORT_N. Кабель лежить на підлозі, підіймається, стає навпроти порту і рівно входить
+const PORT_AT = [-1.5, .8, -3], PORT_N = [-.165, .264, .95], off = (k, p = PORT_AT) => p.map((v, c) => v + PORT_N[c] * k);
+const TAIL = [[-12, -8.7, -4], [-19, -7.8, -6], [-22.4, -3.8, -6.2], [-23, -1.2, -6.8]];
+const FAR = [[-13, -8.7, -10], [-25, -8.7, -17], [-38, -8.7, -21], [-54, -8.7, -23]];
+const LIE = [[1, -8.1, 9.4], [3.4, -8.5, 10], [6.8, -8.7, 10.6], [11.4, -8.7, 9.6], [14, -8.7, 5.8], [11.6, -8.7, 1.8], [4.6, -8.7, .4], [-4.6, -8.7, -2.8], ...FAR];
+const LIFT = [[-7.4, -1.6, 10.6], [-5.8, -2.3, 12.4], [-3, -4.8, 13.6], [1, -7.8, 12.6], [3.8, -8.7, 9.4], [3.6, -8.7, 5.6], [-.6, -8.7, 3.4], [-6.4, -8.7, -3], ...FAR];
+const DOCK = [off(4.2), off(6.6), [-2.8, 1.9, 5.9], [-1.9, -1.2, 8.3], [-.2, -5.6, 8.5], [.4, -8.5, 6.6], [-2, -8.7, 4.2], [-6.6, -8.7, 1], ...TAIL];
+const ALIGN = DOCK.map((p, i) => i < 2 ? off(6, p) : i === 2 ? [-3.6, 3, 11.8] : i === 3 ? [-2.4, -.6, 14] : i === 4 ? [.4, -5.8, 13] : i === 5 ? [2, -8.6, 9.4] : p);
 const PLUG = [[-1.6, 1.2, 1.9], [-.5, .75, 1.15], [.8, .15, .7], [2.4, -.5, .5], [4.2, -.8, .3], [6.2, -.6, .2], [8.4, 0, 0], [10.8, .6, 0], [13.4, .9, 0], [16, .8, 0], [19, .5, 0], [22, .2, 0]];
 // відкрита петля: кінці розходяться вгору, ніщо нічого не перекриває
 const OMEGA = [[-2.35, 4.3, 1.5], [-1.75, 3.2, 1.2], [-1.9, 2.1, .9], [-2.95, .95, .7], [-3.35, -.8, .5], [-2.1, -2.75, .4], [2.1, -2.75, .4], [3.35, -.8, .5], [2.95, .95, .7], [1.9, 2.1, .9], [1.75, 3.2, 1.2], [2.35, 4.3, 1.5]];
@@ -20,20 +25,23 @@ const HORSE = [[-3.4, 3.4, 1.7], [-2.85, 2.4, 1.3], [-2.7, 1, .9], [-2.95, -.8, 
 // змійка росте вшир, ряди весь час на відстані, тож кабель ніде не перетинає сам себе
 const SNAKE = g => { const e = Math.min(1, g * 5), h = 5.6 + 7.6 * e, w = .1 + 8.6 * Math.pow(g, 1.25);
   return line(t => { const n = Math.round(t * 11); return [(n % 2 ? 1 : -1) * w * (n === 0 || n === 11 ? .82 : 1), h / 2 - h * t, Math.sin(n) * .15 * g]; }); };
-const BASE = { front: 2, swing: 0, gap: .8, sh: [0, 0], fov: 30, desk: 0, keys: 0, car: 0, dock: 0, roll: 0, multi: 0, pool: .16 };
+const BASE = { front: 2, swing: 0, gap: .8, sh: [0, 0], fov: 30, desk: 0, keys: 0, car: 0, dock: 0, roll: 0, multi: 0, five: 0, pool: .16 };
 const DARK = '#0c0d0f', GREY = '#1b1d20';
 const two = (a, b) => [W[a], W[a], W[b], W[b]];
 // без петель: кабель лежить на пульті однією вільною хвилею
 const COIL = [[-3.4, -6.6, 1.6], [-2.7, -4.6, 1.3], [-1.6, -2, 1.1], [-1.4, .8, 1.1], [-.6, 3.4, 1.1], [1.4, 5, 1], [3.6, 4.6, 1], [4.8, 2.6, 1], [5.4, .4, 1.1], [6.8, -1.4, 1.1], [8.8, -2.4, 1.2], [10.8, -3, 1.3]];
 const PLUGKEY = [[-2, 8.72, -1.35], [-2, 10.2, -1.32], [-1.8, 12.4, -.7], [-.6, 14.6, 0], [1.8, 16, .3], [4.2, 15.6, .3], [5.6, 13.9, .3], [7.6, 12.8, .3], [10.4, 13.4, .2], [14, 15.4, 0], [18, 17, 0], [22, 18, 0]];
-const SHOW = { cam: [-2.4, 1.6, 12.5], tg: [-2.2, 1.5, .5], sh: [.24, -.12], m: { sh: [.06, -.05], z: 1.75 }, bg: GREY, cp: PLUG, pb: 'usba' };
+// п'ять кабелів у чесній пропорції: [метри, кольори, роз'єми]
+const LAST = .64, METRE = 12.4;
+const FIVE = [[.1, 'white', 'pink', 'usbc', 'usbc'], [.5, 'white', 'blue', 'usba', 'lightning'], [1, 'black', 'yellow', 'mini', 'mini'], [2, 'black', 'cyan', 'hdmi', 'hdmi'], [3]];
+const ROW = (i, tall) => line(t => { const L = FIVE[i][0] * METRE, w = Math.sin(t * Math.PI * 2 * Math.max(.5, FIVE[i][0])) * Math.min(.5, L * .05); return tall ? [-11 + i * 5.6 + w, 20 - L * t, 0] : [-18.5 + L * t, 8 - i * 4.7 + w, 0]; });
+const SHOW = { cam: [-2.4, 1.6, 12.5], tg: [-2.2, 1.5, .5], sh: [.24, -.12], m: { sh: [.06, -.05], z: 1.75 }, bg: GREY, cp: PLUG, pb: 'none' };
 
 // s — розділ, a — частка прокрутки; pa/pb — роз'єми на кінцях; m — поправки для вертикального екрана
 export const FRAMES = [
-  { s: 'hero', a: 0, car: 1, pc: 'black', cp: HERO, cam: [-6, -1, 19], tg: [.4, .4, .5], sh: [.66, -.2], m: { sh: [.12, -.2], z: 1.75 }, bg: DARK, pool: .12, col: two('black', 'lime'), pa: 'nacs', pb: 'none' },
-  { s: 'hero', a: .42, car: 1, dock: 1, pc: 'black', cp: DOCK, cam: [-11, 4, 17], tg: [-.6, .2, 0], sh: [.24, -.1], m: { sh: [.1, -.2], z: 1.6 }, bg: DARK, pool: .12, col: two('black', 'lime'), pa: 'nacs', pb: 'none' },
-  { s: 'hero', a: .92, car: 1, dock: 1, pc: 'black', cp: DOCK, cam: [-16, 8, 80], tg: [12.5, 1.5, -10], sh: [.02, -.28], m: { sh: [0, -.18], z: 1.95 }, bg: DARK, pool: .17, col: two('black', 'lime'), pa: 'nacs', pb: 'none' },
-  { s: 'hero', a: 1, car: 1, dock: 1, pc: 'black', cp: DOCK, cam: [-16, 8, 80], tg: [12.5, 1.5, -10], sh: [.02, -.28], m: { sh: [0, -.18], z: 1.95 }, bg: DARK, pool: .17, col: two('black', 'lime'), pa: 'nacs', pb: 'none' },
+  ...[[0, 0, LIE, [-20, 5, 60], [12, -3.6, -6], [.12, -.26], [.02, -.1], 1.9], [.2, 0, LIFT, [-20, 5, 36], [2, -1.6, -2], [.1, -.12], [.04, -.12], 1.8], [.36, 0, ALIGN, [-16, 5, 24], [-1.6, .2, 1], [.06, -.06], [.04, -.12], 1.6], [.5, 1, DOCK, [-14, 4.6, 21], [-1, 0, 0], [.06, -.06], [.04, -.12], 1.6], [.58, 1, DOCK, [-14, 4.6, 21], [-1, 0, 0], [.06, -.06], [.04, -.12], 1.6],
+    [.9, 1, DOCK, [-24, 8, 76], [7, 1.5, -10], [.02, -.3], [0, -.16], 1.95], [1, 1, DOCK, [-24, 8, 76], [7, 1.5, -10], [.02, -.3], [0, -.16], 1.95]].map(([a, dock, cp, cam, tg, sh, ms, z]) =>
+    ({ s: 'hero', a, car: 1, dock, pc: 'black', cp, cam, tg, sh, m: { sh: ms, z }, bg: '#17191c', pool: .26, col: two('black', 'lime'), pa: 'nacs', pb: 'none' })),
   ...['xlrm', 'jack', 'rca', 'hdmi', 'usbc', 'lightning'].flatMap((pa, i, A) => {
     const n = A.length;
     // [жили, роз'єм] на початку і в кінці показу кожного штекера
@@ -52,8 +60,9 @@ export const FRAMES = [
     ({ s: 'colors', a: i / 4, pc: ['black', 'yellow', 'white', 'lime', 'pink'][i], cp: OMEGA, cam: [-3 + i * 1.6, cy, 20.5], tg: [0, 1.4, .5], sh: [.42, -.03], m: { sh: [.03, -.2], z: 1.95 }, bg, pool: .16, col: i < 3 ? two(x, y) : i === 3 ? [W.lime, W.white, W.black, W.black] : [W.cyan, W.pink, W.white, W.yellow], pa: 'usbc', pb: 'usba' })),
   ...[[0, '#1b1d20', two('white', 'black'), 0], [.1, '#5a1018', two('white', 'orange'), 0], [.2, '#8f1019', two('white', 'yellow'), 0], [.42, '#0b2fb3', two('white', 'red'), .3], [.64, '#0a5a45', two('white', 'black'), .62], [.92, DARK, two('white', 'black'), 1.02], [1, DARK, two('white', 'black'), 1.02]].map(([a, bg, col, multi]) => {
     const g = Math.min(1, a / .92), cp = SNAKE(g), d = 19 + 9 * Math.min(1, g * 5) + 9 * g;
-    return { s: 'length', a, pc: { 0: 'white', .1: 'orange', .2: 'yellow', .42: 'red', .64: 'lime' }[a] ?? 'orange', cp, tall: cp.map(([x, y, z]) => [-y, x * .92, z]), cam: [0, -1 - 4 * g, d], tg: [0, 0, 0], sh: [.38 + .03 * g, 0], m: { sh: [0, -.2], z: 2.45 - .6 * g }, bg, col, multi, pa: 'usbc', pb: 'usba' };
+    return { s: 'length', a: a * LAST, pc: { 0: 'white', .1: 'orange', .2: 'yellow', .42: 'red', .64: 'lime' }[a] ?? 'orange', cp, tall: cp.map(([x, y, z]) => [-y, x * .92, z]), cam: [0, -1 - 4 * g, d], tg: [0, 0, 0], sh: [.38 + .03 * g, 0], m: { sh: [0, -.2], z: 2.45 - .6 * g }, bg, col, multi, pa: 'usbc', pb: 'usba' };
   }),
+  ...[.86, 1].map(a => ({ s: 'length', a, five: 1, pc: 'white', cp: ROW(4), tall: ROW(4, 1), cam: [-6, -6, 61], tg: [2.4, -1, 0], sh: [0, -.05], m: { sh: [.13, 0], z: 2.3 }, bg: GREY, col: two('white', 'red'), pa: 'usbc', pb: 'usba' })),
   { s: 'build', a: 0, pre: 1, pc: 'user', cp: HORSE, cam: [0, -2, 30], tg: [0, 1.3, .6], sh: [-.42, -.07], m: { sh: [.2, .63], z: 3.3 }, bg: GREY, col: 'user', pa: 'user', pb: 'user' },
 ];
 // кольори рядів у фіналі сцени з довжиною
@@ -89,9 +98,9 @@ export class Stage {
     sc.add(this.cable.mesh);
     this.plugs = [{}, {}];
     this.bare = [cut(), cut()];
-    this.desk = new THREE.Group(); this.keys = new THREE.Group(); this.car = new THREE.Group(); this.props = {};
+    this.desk = new THREE.Group(); this.keys = new THREE.Group(); this.car = new THREE.Group(); this.props = {}; this.five = new THREE.Group(); this.autoT = 0;
     const rim = new THREE.DirectionalLight(0xbfd2ff, 1.1); rim.position.set(14, 6, 5); sc.add(rim);
-    sc.add(...this.bare, this.desk, this.keys, this.car);
+    sc.add(...this.bare, this.desk, this.keys, this.car, this.five);
     this.cable.setRows(ROWS.map(p => p.map(c => W[c])));
 
     this.user = { col: two('white', 'blue'), a: 'xlrm', b: 'xlrf', len: 1, shell: SHELL.black };
@@ -104,13 +113,34 @@ export class Stage {
     this.resize();
   }
 
-  // Техніку будуємо, коли завантажився шрифт: на ній є написи
+  // Техніку будуємо, коли завантажився шрифт: на ній є написи. Машина і навушники приходять окремим файлом
   gear() {
     reprint();
-    const c = this.auto = car(); c.position.set(...PORT_AT).sub(c.port); this.car.add(c);
     this.desk.add(mixer()); this.keys.add(keyboard());
-    for (const k in PROPS) { const g = this.props[k] = new THREE.Group(); g.add(PROPS[k][0]()); this.scene.add(g); g.traverse(o => { if (o.isMesh && !o.material.isMeshBasicMaterial) o.receiveShadow = true; }); }
-    this.desk.visible = this.keys.visible = true; this.r.compile(this.scene, this.cam); this.measure();
+    FIVE.forEach(([m, a, b, pa, pb], i) => {
+      const g = new THREE.Group(), text = draw(256, 128, (x, w, h) => { x.fillStyle = '#eef0f2'; x.font = '500 92px Geo, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(m).replace('.', ',') + ' м', w / 2, h / 2 + 4); }, { transparent: true, depthWrite: false });
+      g.label = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 2.7), text); g.add(g.label);
+      if (a) { g.cable = new Cable(this.lite, Math.max(60, Math.round(m * 330)), 9); two(a, b).forEach((c, k) => g.cable.colors[k].set(c)); g.cable.u.uFront.value = 2; g.ends = [BUILD[pa](), BUILD[pb]()]; g.add(g.cable.mesh, ...g.ends); }
+      this.five.add(g);
+    });
+    for (const k in PROPS) if (k !== 'jack') this.prop(k);
+    models().then(M => {
+      const c = this.auto = car(M); c.position.set(...PORT_AT).sub(c.port); this.car.add(c);
+      const fl = new THREE.Mesh(new THREE.PlaneGeometry(260, 160), new THREE.ShadowMaterial({ opacity: .5 })); fl.rotation.x = -Math.PI / 2; fl.position.set(10, c.position.y + .01, 0); fl.receiveShadow = true; this.car.add(fl);
+      this.prop('jack', M); this.r.compile(this.scene, this.cam);
+    }).catch(() => {});
+    this.desk.visible = this.keys.visible = true; this.r.compile(this.scene, this.cam); this.layoutFive(); this.measure();
+  }
+  prop(k, M) {
+    const g = this.props[k] = new THREE.Group(), o = PROPS[k][0](M); g.add(o); this.scene.add(g); g.traverse(m => { if (m.isMesh && !m.material.isMeshBasicMaterial) m.receiveShadow = true; });
+    o.rotation.set(...PROPS[k][1]); const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()); o.position.sub(c); g.half = b.getSize(c.clone()).multiplyScalar(.5); g.visible = false;
+  }
+  layoutFive() {
+    this.five.children.forEach((g, i) => {
+      const cp = ROW(i, this.tall), e = cp[11], ex = { usbc: 3.4, usba: 4.6, lightning: 3.4, mini: 5.2, hdmi: 4.6 }[FIVE[i][4] ?? 'usba'];
+      g.label.position.set(...(this.tall ? [e[0], e[1] - ex - 1.6, .5] : [e[0] + ex + 2.9, e[1], .5]));
+      if (g.cable) { g.cable.pts.forEach((p, j) => p.set(...cp[j])); g.cable.update(); }
+    });
   }
 
   // Студія з великих м'яких ламп — саме вони малюють блиски на ізоляції
@@ -130,7 +160,7 @@ export class Stage {
     const w = this.w = this.canvas.clientWidth, h = this.h = this.canvas.clientHeight;
     this.r.setPixelRatio(Math.min(devicePixelRatio || 1, this.lite ? 1.75 : 2));
     this.r.setSize(w, h, false);
-    this.tall = w / h <= .85 || w <= 820;
+    this.tall = w / h <= .85 || w <= 820; this.layoutFive();
     this.measure();
   }
   measure() {
@@ -150,7 +180,7 @@ export class Stage {
     const cut = A.s !== B.s;
     const t = cut ? ease(raw) : ['braid', 'length', 'desk', 'keys', 'plugs'].includes(A.s) ? raw : ease(raw);
     const S = this.S, g = k => lerp(A[k] ?? BASE[k], B[k] ?? BASE[k], t);
-    for (const k of ['front', 'swing', 'gap', 'fov', 'desk', 'keys', 'car', 'dock', 'roll', 'multi', 'pool']) S[k] = g(k);
+    for (const k of ['front', 'swing', 'gap', 'fov', 'desk', 'keys', 'car', 'dock', 'roll', 'multi', 'five', 'pool']) S[k] = g(k);
     S.swap = ['pa', 'pb'].map((k, i) => {
       const e = this.ends[i], n = f => f[k] === 'user' ? e.cur : f[k];
       return B[k] === 'user' && t > .97 ? [e.prev, e.cur, e.t] : [n(A), n(B), t];
@@ -172,11 +202,11 @@ export class Stage {
     return S;
   }
 
-  place(obj, last, off, spin) {
+  place(obj, last, off, spin, cable = this.cable, up) {
     const p = this._p ??= new THREE.Vector3(), o = this._o ??= new THREE.Vector3();
     const x = this._x ??= new THREE.Vector3(), y = this._y ??= new THREE.Vector3(), m = this._m ??= new THREE.Matrix4();
-    this.cable.end(last, p, o);
-    x.crossVectors(y.set(0, 0, 1), o).normalize(); y.crossVectors(o, x);
+    cable.end(last, p, o);
+    x.crossVectors(up ? y.set(0, 1, 0) : y.set(0, 0, 1), o).normalize(); y.crossVectors(o, x);
     m.makeBasis(x, y, o); obj.quaternion.setFromRotationMatrix(m);
     obj.rotateZ(spin); obj.position.copy(p).addScaledVector(o, off - .25);
   }
@@ -193,7 +223,7 @@ export class Stage {
     // дрібні роз'єми показуємо ближче
     const near = { usbc: .74, usba: .77, lightning: .74, hdmi: .8, mini: .84 };
     this.uZoom = lerp(this.uZoom ?? 1, Math.max(near[this.user.a] ?? 1, near[this.user.b] ?? 1), f);
-    this.first = false;
+    const jump = this.first; this.first = false;
     const S = this.sample(this.pos), C = this.cable, U = C.u;
 
     const live = this.still ? 0 : 1;
@@ -217,7 +247,7 @@ export class Stage {
       for (const k in P) { P[k].visible = false; P[k].scale.setScalar(1); }
       const get = k => { if (!P[k]) this.scene.add(P[k] = BUILD[k]()); P[k].visible = vis; return P[k]; };
       let bare = 0;
-      if (from === to) this.place(get(to), i, 0, idle + (i ? 0 : S.roll));
+      if (from === to) this.place(get(to), i, 0, idle + (i ? 0 : S.roll), C, to === 'nacs');
       else if (user) { // конвеєр: старий спокійно від'їжджає вбік, новий підкочується з іншого боку
         const dir = this.ends[i].dir || 1, a = c01(t / .62), b = c01((t - .36) / .64);
         const s1 = ease(c01((a - .2) / .8)), s2 = 1 - ease(c01(b / .74));
@@ -226,29 +256,31 @@ export class Stage {
         bare = t > .04 && t < .97;
       } else {
         const out = t < .5, a = out ? t * 2 : 2 - t * 2, k = out ? from : to;
-        if (a < .995) this.place(get(k), i, 10 * Math.pow(a, 2.3), (out ? 1 : -1) * ease(c01(a * 1.12)) * Math.PI * 2);
+        if (a < .995) this.place(get(k), i, 10 * Math.pow(a, 2.3), (out ? 1 : -1) * ease(c01(a * 1.12)) * Math.PI * 2, C, k === 'nacs');
         bare = t > .01 && t < .99;
       }
       this.bare[i].visible = !!(vis && bare) && to !== 'none';
       if (this.bare[i].visible) C.placeBare(this.bare[i], i);
     });
 
-    // машина: кільце порту зеленіє, смуга на борту заповнюється
-    this.car.visible = S.car > .005; this.car.position.set(0, (1 - S.car) * -70, (1 - S.car) * -20);
+    // машина: здає задом до стійки, кільце порту зеленіє, смуга на борту заповнюється, потім їде далі
+    this.car.visible = S.car > .005;
     if (this.auto && this.car.visible) {
-      const on = c01(S.dock * 6 - 5), p = live ? .72 + .28 * Math.sin(time * 3) : 1;
-      this.auto.ring.color.set(0xffffff).lerp(_a.copy(S.col[2]).multiplyScalar(1.5), on).multiplyScalar(on ? p : .8); this.auto.strip.color.copy(this.auto.ring.color);
-      this.auto.line.visible = on > .01; this.auto.line.material.color.copy(S.col[2]).multiplyScalar(1.7);
-      const n = this.auto.line.geometry.index.count; this.auto.line.geometry.setDrawRange(0, Math.floor(n * on * (live ? .12 + .88 * ease((time * .22) % 1) : 1) / 36) * 36);
+      this.autoT = this.still || jump ? 1 : Math.min(1, this.autoT + dt / 1.9);
+      const inn = Math.pow(1 - this.autoT, 3) * 95, out = Math.pow(c01((1 - S.car) * 2.2), 1.7) * 150, a = this.auto; a.auto.position.x = inn + out;
+      for (const w of a.wheels) w.rotation.x = w.userData.s * -(inn + out) / 4.8;
+      this.car.position.y = -40 * c01((1 - S.car) * 2.2 - 1);
+      const on = c01(S.dock * 8 - 7), p = live ? .72 + .28 * Math.sin(time * 3) : 1;
+      a.ring.color.set(0xffffff).lerp(_a.copy(S.col[2]).multiplyScalar(1.5), on).multiplyScalar(on ? p : .9); a.strip.color.copy(a.ring.color); a.post.visible = S.dock > .5;
+      a.line.visible = on > .01; a.line.material.color.copy(S.col[2]).multiplyScalar(1.7);
+      const n = a.line.geometry.index.count; a.line.geometry.setDrawRange(0, Math.floor(n * on * (live ? .12 + .88 * ease((time * .22) % 1) : 1) / 48) * 48);
     }
-    // техніка за роз'ємом
-    for (const k in this.props) {
-      const g = this.props[k], [, pos, rot, sc, mp] = PROPS[k], A = S.from, B = S.to, t = ease(S.t);
-      const w = (A.s === 'plugs' && A.pa === k ? 1 - t : 0) + (B.s === 'plugs' && B.pa === k ? t : 0);
-      g.visible = w > .01; if (!g.visible) continue;
-      const q = this.tall ? mp : pos, side = B.pa === k && A.pa !== k ? 1 : -1;
-      g.position.set(q[0] + side * (1 - w) * 7, q[1] - (1 - w) * 13, q[2]); g.rotation.set(rot[0], rot[1] + (1 - w) * side * 1.5 + Math.sin(time * .4) * .07 * live, rot[2]); g.scale.setScalar(sc * (this.tall ? .92 : 1));
-    }
+    // п'ять кабелів різної довжини
+    this.five.visible = S.five > .01;
+    if (this.five.visible) this.five.children.forEach((g, i) => {
+      const w = ease(c01(S.five * 1.7 - (4 - i) * .17)); g.position.set(this.tall ? 0 : -(1 - w) * 46, this.tall ? (1 - w) * 60 : 0, 0); g.label.material.opacity = i === 4 ? c01(S.five * 5 - 4) : w; if (i === 4) g.position.set(0, 0, 0);
+      if (g.ends) g.ends.forEach((o, k) => this.place(o, k, 0, 0, g.cable));
+    });
     // неон клавіатури дихає кольором кабелю
     const kb = this.keys.children[0];
     if (kb && S.keys > .01) { const p = live ? .78 + .3 * Math.sin(time * 2.4) + .1 * Math.sin(time * 7.3) : 1; kb.neon[0].color.copy(S.col[2]).multiplyScalar(1.5 * p); kb.neon[1].color.copy(S.col[2]).multiplyScalar(.75 * p); kb.neon[2].color.copy(S.col[2]).multiplyScalar(1.9 * p); }
@@ -256,7 +288,7 @@ export class Stage {
     this.desk.visible = S.desk > .005; this.keys.visible = S.keys > .005;
     this.desk.position.y = (1 - S.desk) * -34; this.keys.position.y = (1 - S.keys) * -30;
     this.desk.position.z = -.35 - (1 - S.desk) * 6; this.keys.position.z = -.7 - (1 - S.keys) * 6;
-    this.wall.position.z = -2.1 - Math.max(S.desk, S.keys) * 2 - S.car * 40;
+    this.wall.position.z = -2.1 - Math.max(S.desk, S.keys) * 2 - S.car * 60; this.wall.visible = S.car < .35;
 
     const cam = this.cam;
     cam.fov = S.fov; cam.aspect = this.w / this.h;
@@ -267,9 +299,20 @@ export class Stage {
     cam.position.add(_v); cam.lookAt(_v);
     cam.setViewOffset(this.w, this.h, -S.sh[0] * this.w / 2, S.sh[1] * this.h / 2, this.w, this.h);
 
+    // техніка за роз'ємом: завжди ціла в кадрі, розмір рахуємо від екрана
+    cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    for (const k in this.props) {
+      const g = this.props[k], A = S.from, B = S.to, t = ease(S.t), D = 30;
+      const w = (A.s === 'plugs' && A.pa === k ? 1 - t : 0) + (B.s === 'plugs' && B.pa === k ? t : 0);
+      g.visible = w > .01; if (!g.visible) continue;
+      const [cx, cy, hw, hh] = PROPS[k][this.tall ? 3 : 2], T = Math.tan(cam.fov * Math.PI / 360) * D, side = B.pa === k && A.pa !== k ? 1 : -1, sc = Math.min(hw * T * cam.aspect / g.half.x, hh * T / g.half.y);
+      _v2.set((cx - S.sh[0]) * T * cam.aspect + side * (1 - w) * T * 1.4, (cy - S.sh[1]) * T - (1 - w) * T * 1.5, -D).applyQuaternion(cam.quaternion).add(cam.position);
+      g.position.copy(_v2); g.quaternion.copy(cam.quaternion).multiply(_q.setFromEuler(_e.set(0, side * (1 - w) * 1.2 + Math.sin(time * .4) * .05 * live, 0))); g.scale.setScalar(sc);
+    }
+
     const r = Math.min(46, d * .62);
     this.key.target.position.copy(_v);
-    this.key.position.set(_v.x - 9 * (1 + S.car), _v.y + 13 * (1 + S.car), _v.z + 20 * (1 + S.car));
+    this.key.position.set(_v.x - 9 * (1 + S.car * .8), _v.y + 13 * (1 + S.car * .8), _v.z + 20 * (1 + S.car * .8));
     const q = this.key.shadow.camera;
     if (Math.abs((q.right || 0) - r) > .01) { q.left = q.bottom = -r; q.right = q.top = r; q.updateProjectionMatrix(); }
     this.r.render(this.scene, cam);
@@ -277,4 +320,4 @@ export class Stage {
   }
 
 }
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();

@@ -19,7 +19,7 @@ header.solid{background:var(--hudbg)}
 header::before{content:"";position:absolute;inset:0 0 -26px;z-index:-1;background:linear-gradient(var(--bg) 62%,#0000);opacity:0;transition:opacity .2s}header.past::before{opacity:1}
 header>*{pointer-events:auto}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.logo{font:700 23px/1 "Geo",sans-serif;letter-spacing:-.02em;text-decoration:none}.logo i,.ua{font-style:normal}.ua{color:#3f93f5}.ua+.ua{color:#ffd500}
+.logo{font:700 23px/1 "Geo",sans-serif;letter-spacing:-.02em;text-decoration:none}.ua,.made i{font-style:normal}.ua{color:#3f93f5}.ua+.ua{color:#ffd500}
 nav{display:flex;gap:8px;align-items:center}
 #lang{gap:0!important}#lang,.bag{color:inherit;display:flex;align-items:center;gap:4px;min-height:44px;padding:0 12px;border:0;background:none;text-decoration:none;font-weight:500;font-size:16px}
 .bag{position:relative;padding:0 6px;margin-right:-6px}.bag svg{width:36px;height:36px;fill:none;stroke-linecap:round;stroke-linejoin:round}
@@ -134,3 +134,4 @@ footer{position:relative;z-index:4;background:var(--black);display:flex;flex-wra
 @media(min-width:821px) and (min-aspect-ratio:85/100){#hero .copy{display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:28px;max-width:none}#hero .copy p{margin:0;max-width:none}}
 footer svg{width:22px;height:22px;margin-right:10px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}.insta svg{stroke:url(#ig)}.insta span{background:linear-gradient(75deg,#ffb13d,#ff4b4b 32%,#d62f9a 64%,#8a4cf5);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:600}
 footer small{flex-basis:100%;color:#a3a9b0;font-size:14px;padding:4px 0 8px;display:flex;gap:18px}footer small a{display:inline;min-height:0;color:#8b9198}footer small .made{color:#c3c8cd}
+.made b{font-weight:600}.made i{color:#ff73c6}.made i:nth-child(2){color:#b56af5}.made i:nth-child(3){color:#36dff2}

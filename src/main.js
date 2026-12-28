@@ -2,7 +2,6 @@ import { Stage, PLUG_AT } from './stage.js';
 import { initShop } from './shop.js';
 import { SHELL } from './catalog.js';
 import { RU } from './i18n.js';
-import { LOGO } from './logo-colors.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const root = document.documentElement;
@@ -23,19 +22,6 @@ function setLang(l) {
   try { localStorage.setItem('cc-lang', l); } catch {}
   shop?.relang(l);
 }
-
-/* ---------- логотип: щоразу нові три кольори, решта літер біла ---------- */
-function paintLogo() {
-  let was = -1, i; try { was = +(localStorage.getItem('cc-logo') ?? -1); } catch {}
-  do i = Math.floor(Math.random() * LOGO.length); while (i === was);
-  try { localStorage.setItem('cc-logo', i); } catch {}
-  const c = LOGO[i].split(' ');
-  // кольорова через білу, як жили в плетінні: шість літер у трьох кольорах, п'ять білих; сусідні кольори й дві C завжди різні
-  let o; do o = [0, 0, 1, 1, 2, 2].map(k => [Math.random(), k]).sort((p, q) => p[0] - q[0]).map(x => x[1]); while (o[0] === o[3] || o.some((k, n) => k === o[n + 1]));
-  const word = [...'CustomCable'].map((l, n) => n % 2 ? l : `<i style="color:#${c[o[n / 2]]}">${l}</i>`).join('');
-  $$('.logo').forEach(l => { l.innerHTML = word; });
-}
-paintLogo(); $('header .logo').addEventListener('click', paintLogo);
 
 /* ---------- сцена ---------- */
 let stage;
